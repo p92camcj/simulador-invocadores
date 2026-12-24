@@ -259,7 +259,13 @@ Portal propio (2 jugadoras → 2 Portales cada una), se añadió un tercer paso
 de selección de Portal destino cuando aplica, no contemplado explícitamente
 en el diseño original de esta tarea.
 
-### Metamorfo: representación visual de la transformación
+### ~~Metamorfo: representación visual de la transformación~~ (resuelto 2026-12-24)
+
+**Resuelto 2026-12-24**: `cartaImgHtml()` (`js/render.js`) pinta la imagen
+del Metamorfo y, encima, la ficha del personaje imitado con opacidad
+reducida (`.card-ficha`, `style.css`). La ficha desaparece al tapar la
+carta, ponerla bocabajo o sacarla del Portal. Lo que sigue describe el
+problema tal como estaba.
 
 La restricción antigua ("solo el personaje concreto que falta para
 completar la invocación activa") y la falta de persistencia ya están

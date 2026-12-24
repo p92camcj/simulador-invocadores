@@ -71,6 +71,18 @@ h1, h2, h3, h4, h5 {
   object-fit: contain;
   border-radius: 6px;
 }
+/* Metamorfo transformado: la ficha del personaje imitado va encima de la
+   carta base, translúcida para que se siga reconociendo el Metamorfo. */
+.card-transformada {
+  position: relative;
+  width: 100%;
+  max-width: 120px;
+}
+.card-ficha {
+  position: absolute;
+  inset: 0;
+  opacity: 0.6;
+}
 /* Carta de la mano elegida para jugar (Tarea D: clic o drag&drop). */
 .card.selected {
   border: 2px solid var(--prim);
@@ -412,7 +424,7 @@ select {
     flex: 1 1 100%;
   }
 
-  .card-img, .card-empty {
+  .card-img, .card-empty, .card-transformada {
     max-width: 84px;
   }
 

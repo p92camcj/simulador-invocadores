@@ -1,6 +1,6 @@
 # Reglamento — Invocadores
 
-> **Última actualización:** 2026-11-05 16:55 (Europe/Madrid)
+> **Última actualización:** 2026-12-24 06:18 (Europe/Madrid)
 >
 > Este documento es la **fuente de verdad** del reglamento del juego de mesa
 > «Invocadores», transcrito y organizado a partir del PDF de reglas más
@@ -446,9 +446,9 @@ También puede transformarse en otro personaje pagando de nuevo su coste.
 > "ninguno". **Corrección 2026-07-21:** el simulador ya separa identidad
 > real (`.name`, nunca sobrescrito) de apariencia (`.aspecto`) en el modelo
 > de datos de la carta — ver `docs/DEUDA_TECNICA.md` ítem 14 (resuelto) para
-> el detalle de qué comprobación mira cada campo. Sigue pendiente, aparte,
-> la representación visual (ficha superpuesta con transparencia), ver
-> `docs/MEJORAS_FUTURAS.md`.
+> el detalle de qué comprobación mira cada campo. Desde el 2026-12-24 la
+> transformación se ve como una ficha translúcida sobre la carta del
+> Metamorfo.
 
 ![Habilidades: Metamorfo (continuación), Entusiasta y final de partida](img/12-habilidades-entusiasta-final-partida.jpg)
 

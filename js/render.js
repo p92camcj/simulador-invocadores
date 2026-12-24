@@ -90,14 +90,19 @@ function gestionarTransicionesClarividente(players) {
 }
 
 /**
- * Devuelve el <img> de una carta. Si `visible` es false, siempre usa el
+ * Devuelve la imagen de una carta. Si `visible` es false, siempre usa el
  * reverso genérico (CARTA_OCULTA_IMG) y un alt sin el nombre real — no hay
  * que filtrar en el DOM qué personaje es una carta oculta para quien mira.
+ * Un Metamorfo transformado (`.aspecto`) se pinta como su imagen base con la
+ * ficha del personaje imitado superpuesta y translúcida (`.card-ficha`).
  */
-function cartaImgHtml(name, visible) {
-  const src = visible ? (cardImages[name] || CARTA_OCULTA_IMG) : CARTA_OCULTA_IMG;
-  const alt = visible ? name : 'Carta oculta';
-  return `<img src="${src}" alt="${alt}" class="card-img">`;
+function cartaImgHtml(carta, visible) {
+  const img = (src, alt, clase) => `<img src="${src}" alt="${alt}" class="${clase}">`;
+  if (!visible) return img(CARTA_OCULTA_IMG, 'Carta oculta', 'card-img');
+  const base = img(cardImages[carta.name] || CARTA_OCULTA_IMG, carta.name, 'card-img');
+  if (!carta.aspecto) return base;
+  const ficha = img(cardImages[carta.aspecto] || CARTA_OCULTA_IMG, `transformado en ${carta.aspecto}`, 'card-img card-ficha');
+  return `<div class="card-transformada" title="${carta.name} transformado en ${carta.aspecto}">${base}${ficha}</div>`;
 }
 
 // Tarea 5: círculos de color en vez de texto plano por nivel/color de
@@ -253,11 +258,9 @@ export function pickerPortal(title, opciones, cb, onCancel) {
  */
 function portalCardHtml(stack, label, destKeyJugar, keyObjetivo) {
   const topCard = stack.at(-1);
-  // aspecto || name (ítem 14 de DEUDA_TECNICA.md): la imagen sigue la
-  // apariencia (disfraz del Metamorfo), nunca la identidad real.
   const body = stack.length === 0
     ? '<div class="card-empty">Vacío</div>'
-    : cartaImgHtml(topCard.aspecto || topCard.name, topCard.vis?.public === true);
+    : cartaImgHtml(topCard, topCard.vis?.public === true);
 
   const objetivo = window.pickerObjetivoPortal;
   if (objetivo) {
@@ -377,7 +380,7 @@ function renderBoardGrid(players, neutrals) {
           <div class="card${selectedClass}" draggable="true"
             onclick="window.selectHandCard(${idx})"
             ondragstart="window.handleCardDragStart(event, ${idx})">
-            ${cartaImgHtml(c.aspecto || c.name, visible)}
+            ${cartaImgHtml(c, visible)}
           </div>`;
       });
     } else {
@@ -398,7 +401,7 @@ function renderBoardGrid(players, neutrals) {
       const manoOcultaPorClarividente = p.hasClariActivo;
       p.hand.forEach(h => {
         const visible = manoOcultaPorClarividente ? false : h.vis?.others === true;
-        html += `<div class="card">${cartaImgHtml(h.aspecto || h.name, visible)}</div>`;
+        html += `<div class="card">${cartaImgHtml(h, visible)}</div>`;
       });
     }
     html += '</div>';

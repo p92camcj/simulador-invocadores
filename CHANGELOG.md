@@ -4,6 +4,16 @@ Todas las versiones importantes del simulador de Invocadores.
 
 ---
 
+## [1.25.1.88] - 2026-12-24
+
+### Cambiado
+- **Un Metamorfo transformado se ve como tal.** `cartaImgHtml()`
+  (`js/render.js`) recibe ahora la carta y, si tiene `.aspecto`, pinta la
+  imagen del Metamorfo con la del personaje imitado superpuesta al 60 % de
+  opacidad (`.card-transformada` / `.card-ficha`, `style.css`). La ficha no
+  se pinta en una carta oculta. La lógica de `.name`/`.aspecto` no cambia.
+  Cierra el TODO de `js/utils.js` y el ítem de `MEJORAS_FUTURAS.md`.
+
 ## [1.25.0.86] - 2026-11-05
 
 ### Añadido

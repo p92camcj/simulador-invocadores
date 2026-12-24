@@ -490,7 +490,7 @@ la sección 1.
 | Ocultista puede revelar una Centinela oculta sin re-disparar el auto-giro (bug, sección 3.1) | ✅ Corregido | — |
 | Metamorfo: transformación libre y persistente | ✅ Implementado | — |
 | Metamorfo: apariencia separada de identidad real (protección/restricción/bonus no siguen al disfraz) | ✅ Corregido | — |
-| Metamorfo: disfraz visual con ficha superpuesta semitransparente (solo cosmético, ver [`MEJORAS_FUTURAS.md`](MEJORAS_FUTURAS.md)) | ❌ Pendiente | Baja |
+| Metamorfo: disfraz visual con ficha superpuesta semitransparente (solo cosmético, ver [`MEJORAS_FUTURAS.md`](MEJORAS_FUTURAS.md)) | ✅ Implementado (2026-12-24) | — |
 | Clarividente: mano completa oculta al resto | ✅ Implementado (decisión de mesa) | — |
 | Clarividente: corte inmediato + elección activa al perder visibilidad (bug a) | ✅ Corregido (2026-07-21) | — |
 | Clarividente: pérdida de ambas cartas al robar (bug b, sin reproducir) | ❓ Sin confirmar | — |

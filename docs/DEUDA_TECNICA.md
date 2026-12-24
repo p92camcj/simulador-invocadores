@@ -291,11 +291,10 @@
   Metamorfo transformado sigue mostrando "Metamorfo", no el personaje
   imitado.
 - **Prioridad**: era **Alta**.
-- **Pendiente, fuera de esta corrección**: la representación visual con
-  ficha superpuesta semitransparente (ver `docs/MEJORAS_FUTURAS.md`,
-  "Metamorfo: representación visual de la transformación") — hoy la
-  imagen de la carta muestra directamente `.aspecto` sin ninguna indicación
-  de que es "en realidad" un Metamorfo.
+- **Fuera de esta corrección, resuelto el 2026-12-24**: la representación
+  visual con ficha superpuesta semitransparente (ver
+  `docs/MEJORAS_FUTURAS.md`, "Metamorfo: representación visual de la
+  transformación").
 
 ### ~~12. Ocultista puede revelar una Centinela oculta sin re-disparar el auto-giro — dos Centinelas visibles a la vez~~ (resuelto)
 

@@ -6,6 +6,12 @@ detalle técnico completo, mira `CHANGELOG.md`.
 
 ---
 
+## 1.25.1.88 - 2026-12-24
+
+- **Ahora se nota cuándo una carta es un Metamorfo transformado.** Verás la
+  carta del Metamorfo y, encima, medio transparente, el personaje al que
+  está imitando.
+
 ## 1.25.0.86 - 2026-11-05
 
 - **Nuevo botón "Reglamento"** arriba del todo: abre el reglamento completo

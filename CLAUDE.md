@@ -111,10 +111,9 @@ the version that shipped this):
   aspecto-based invocation `map`) all read `.name`. Invocation-combo
   fulfillment/Gem distribution (`actions.js`) and everything rendered on
   screen (`mostrarCarta()` in `utils.js`, `cartaImgHtml()` calls in
-  `render.js`) read `card.aspecto || card.name` instead — a transformed
-  Metamorfo's card art already shows the imitated character (it just
-  doesn't have the "psst, it's really a Metamorfo" overlay badge yet, see
-  `docs/MEJORAS_FUTURAS.md`). The one deliberate exception:
+  `render.js`) follow the appearance too — a transformed Metamorfo's card
+  art is the Metamorfo image with the imitated character's image overlaid,
+  translucent (`.card-ficha`). The one deliberate exception:
   `opcionesActivarHabilidad()` (`utils.js`) labels the Fase-B ability menu
   with real identity, not appearance — clicking that option always
   triggers Metamorfo's own re-transform ability, never the imitated

@@ -108,12 +108,9 @@ export const mostrarCarta = card => {
 };
 
 // ---------- Imágenes de cartas ----------
-// render.js resuelve la imagen a partir de card.aspecto || card.name (ítem
-// 14 de DEUDA_TECNICA.md), así que un Metamorfo transformado ya muestra la
-// imagen del personaje imitado. TODO (ver docs/MEJORAS_FUTURAS.md, "Metamorfo:
-// representación visual de la transformación"): falta la insignia con
-// transparencia que deje ver, a través de ella, que la carta base sigue
-// siendo un Metamorfo — hoy no queda ningún rastro visual de eso.
+// render.js (cartaImgHtml) pinta la imagen de card.name y, si hay
+// card.aspecto (Metamorfo transformado), superpone la del personaje imitado
+// con opacidad reducida (`.card-ficha`, style.css).
 export const cardImages = {
   'Maestro': 'assets/cards/maestro.png',
   'Clarividente': 'assets/cards/clarividente.png',
