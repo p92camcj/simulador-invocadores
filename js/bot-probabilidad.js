@@ -120,8 +120,8 @@ export function actualizarMemoriaBot(memoriaBot, vista) {
  * Devuelve `{ contabilizadas, desconocidos, totalHuecosDesconocidos,
  * probabilidadPorNombre }`.
  */
-export function estimarProbabilidadesPersonajes(vista, memoriaBot, invocationSet) {
-  const composicion = composicionMazoTotal(invocationSet);
+export function estimarProbabilidadesPersonajes(vista, memoriaBot, invocationSet, conEntusiasta = false) {
+  const composicion = composicionMazoTotal(invocationSet, conEntusiasta);
   const contabilizadas = {};
   const contar = nombre => {
     if (!nombre) return;

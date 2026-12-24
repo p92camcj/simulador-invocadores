@@ -5,7 +5,8 @@ import { applyAbility, ocultarOtrasCentinelas } from './abilities.js';
 import {
   generarVis, mostrarCarta,
   opcionesActivarHabilidad, pagarActivacionPortalCentral,
-  construirPoolGemas, todosLosPortales, reponerManoSiFalta, apilarEnPortal
+  construirPoolGemas, todosLosPortales, reponerManoSiFalta, apilarEnPortal,
+  aplicarPenalizacionEntusiasta
 } from './utils.js';
 
 /**
@@ -347,7 +348,12 @@ export function initActions(players, neutrals) {
         if (need.includes('Maestro') && maestrosRealesVisibles === 1 && maestroOwnerIdx !== null && !hayPicaroVisible) {
           players[maestroOwnerIdx].gems.push({ valor: 1, nivel: 'unitaria' }, { valor: 1, nivel: 'unitaria' }, { valor: 1, nivel: 'unitaria' });
         }
-        alert(`Invocación ${lvl} (${invocacion.nombre}) completa`);
+        // Entusiasta (expansión): después de repartir todas las Gemas,
+        // incluidas las de Pícaro y Maestro.
+        const avisosEntusiasta = aplicarPenalizacionEntusiasta(players, neutrals)
+          .map(idx => `\n${players[idx].name} pierde una Gema de valor 1 por su Entusiasta.`)
+          .join('');
+        alert(`Invocación ${lvl} (${invocacion.nombre}) completa${avisosEntusiasta}`);
 
         // Orden REAL de invocaciones completadas en esta partida —
         // necesario para el desempate del marcador final (ver

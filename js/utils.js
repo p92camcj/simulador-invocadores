@@ -68,6 +68,11 @@ export const CANTIDADES_MODO_NORMAL = {
 // pendiente de separar — no se toca esa deuda en esta tarea).
 export const CANTIDADES_ANIMALES = { Reena: 3, Sora: 3, Lumo: 3 };
 
+// Expansión opcional del Entusiasta (REGLAMENTO.md, "Expansión: el
+// Entusiasta"): 2 cartas que se barajan aparte con el mazo de robo justo
+// antes de comenzar la partida, sea cual sea el set o modo elegido.
+export const CANTIDAD_ENTUSIASTAS = 2;
+
 /**
  * Composición total del mazo configurado: `{ nombrePersonaje: cantidad }`,
  * incluyendo los Animales solo si `invocationSet === 'introductorio'` (ver
@@ -75,12 +80,26 @@ export const CANTIDADES_ANIMALES = { Reena: 3, Sora: 3, Lumo: 3 };
  * reglas que ya construía `initGame()` (`game.js`) a mano — factorizada aquí
  * para que también la use el motor probabilístico del autómata (conteo de
  * cartas: "cuántas copias hay en total" es dato de reglas, no del estado real
- * de la partida).
+ * de la partida). Con `conEntusiasta` incluye además los 2 de la expansión,
+ * para el conteo de cartas; `initGame()` NO lo pasa, porque los Entusiastas
+ * no entran en el barajado inicial (ver `barajarEntusiastas()`).
  */
-export function composicionMazoTotal(invocationSet) {
-  return invocationSet === 'introductorio'
-    ? { ...CANTIDADES_MODO_NORMAL, ...CANTIDADES_ANIMALES }
-    : { ...CANTIDADES_MODO_NORMAL };
+export function composicionMazoTotal(invocationSet, conEntusiasta = false) {
+  return {
+    ...CANTIDADES_MODO_NORMAL,
+    ...(invocationSet === 'introductorio' ? CANTIDADES_ANIMALES : {}),
+    ...(conEntusiasta ? { Entusiasta: CANTIDAD_ENTUSIASTAS } : {}),
+  };
+}
+
+/**
+ * Expansión del Entusiasta: añade sus 2 cartas a `deck` (el mazo de robo, ya
+ * apartadas las 2 cartas de la caja y repartidas las manos) y lo rebaraja. Así
+ * nunca pueden quedar apartadas ni salir en la mano inicial. Muta `deck`.
+ */
+export function barajarEntusiastas(deck) {
+  for (let i = 0; i < CANTIDAD_ENTUSIASTAS; i++) deck.push({ name: 'Entusiasta' });
+  shuffle(deck);
 }
 
 // ---------- Iconos de personajes ----------
@@ -95,6 +114,7 @@ export const iconos = {
   'Maestro': '🧙‍♂️',
   'Ocultista': '🙈',
   'Metamorfo': '🌈',
+  'Entusiasta': '🎉',
   'Reena': '🐿️',
   'Sora': '🦋',
   'Lumo': '🐦'
@@ -418,6 +438,22 @@ export function gastarGemaUnitaria(player) {
   if (idxUnitaria === -1) return false;
   player.gems.splice(idxUnitaria, 1);
   return true;
+}
+
+/**
+ * Habilidad pasiva del Entusiasta (REGLAMENTO.md, "Entusiasta"): al completar
+ * una invocación, por cada Entusiasta bocarriba en la cima de un Portal de
+ * jugadora, su dueña pierde una Gema de valor 1. Sin cambio: si no tiene
+ * ninguna, no pierde nada. En un Portal central no afecta a nadie. Mira la
+ * identidad real (`.name`), como los bonus de Pícaro y Maestro.
+ * Devuelve los índices de quienes han perdido Gema (uno por Gema perdida).
+ */
+export function aplicarPenalizacionEntusiasta(players, neutrals) {
+  return todosLosPortales(players, neutrals)
+    .filter(({ stack, playerIdx }) => playerIdx !== null
+      && stack.at(-1)?.name === 'Entusiasta' && stack.at(-1).vis?.public)
+    .filter(({ playerIdx }) => gastarGemaUnitaria(players[playerIdx]))
+    .map(({ playerIdx }) => playerIdx);
 }
 
 /**

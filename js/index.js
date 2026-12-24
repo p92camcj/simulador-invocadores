@@ -17,6 +17,7 @@ window.cronomanteOnComplete = null;
 window.pickerObjetivoPortal = null;
 window.juegoTerminado = false;
 window.invocationSet = 'normal';
+window.conEntusiasta = false;
 
 
 // Exponer constantes globales para legacy actions.js

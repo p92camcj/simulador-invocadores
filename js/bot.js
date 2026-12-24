@@ -352,9 +352,9 @@ export function completariaLaInvocacionConMaestro(vista, need, personaje) {
  * como último desempate, al azar (no 100% predecible, mismo criterio que
  * 'normal').
  */
-export function decidirJugadaFaseADificil(vista, memoriaBot, need, invocationSet, lvl) {
+export function decidirJugadaFaseADificil(vista, memoriaBot, need, invocationSet, lvl, conEntusiasta = false) {
   const conocida = vista.propiaCartaConocida?.name ?? null;
-  const probabilidades = estimarProbabilidadesPersonajes(vista, memoriaBot, invocationSet);
+  const probabilidades = estimarProbabilidadesPersonajes(vista, memoriaBot, invocationSet, conEntusiasta);
   const valorGemaNivel = valorMedioGemaNivel(invocationSet, lvl);
   const visibles = personajesVisiblesActuales(vista);
   const cumplidos = need.filter(k => visibles.includes(k));
@@ -915,8 +915,8 @@ export function decidirMetamorfoDificil(vista, need, esPropio, probabilidades, c
  * estrictamente positivo — si no, prefiere no gastar el turno de
  * habilidad, igual que 'normal'.
  */
-function decidirHabilidadFaseBDificil(vista, players, neutrals, botIdx, need, memoriaBot, invocationSet, lvl) {
-  const probabilidades = estimarProbabilidadesPersonajes(vista, memoriaBot, invocationSet);
+function decidirHabilidadFaseBDificil(vista, players, neutrals, botIdx, need, memoriaBot, invocationSet, lvl, conEntusiasta = false) {
+  const probabilidades = estimarProbabilidadesPersonajes(vista, memoriaBot, invocationSet, conEntusiasta);
   const valorGemaNivel = valorMedioGemaNivel(invocationSet, lvl);
   const visibles = personajesVisiblesActuales(vista);
   const cumplidos = need.filter(k => visibles.includes(k));
@@ -1244,14 +1244,14 @@ function decidirYJugarTurnoNormal(players, neutrals, botIdx, contexto) {
  * decisión, sin depender de que este bot mire fuera de sus propios turnos.
  */
 function decidirYJugarTurnoDificil(players, neutrals, botIdx, contexto) {
-  const { levelIdx, invocationSet } = contexto;
+  const { levelIdx, invocationSet, conEntusiasta } = contexto;
   const lvl = LEVELS[levelIdx];
   const need = lvl ? INVOCATION_SETS[invocationSet][lvl].need : [];
   const memoriaBot = obtenerMemoriaBot(botIdx);
 
   const vistaAntes = construirEstadoVisibleParaBot(players, neutrals, botIdx);
   actualizarMemoriaBot(memoriaBot, vistaAntes);
-  const decisionA = decidirJugadaFaseADificil(vistaAntes, memoriaBot, need, invocationSet, lvl);
+  const decisionA = decidirJugadaFaseADificil(vistaAntes, memoriaBot, need, invocationSet, lvl, conEntusiasta);
   jugarCartaFaseA(players, botIdx, decisionA);
 
   const resumen = {
@@ -1264,7 +1264,7 @@ function decidirYJugarTurnoDificil(players, neutrals, botIdx, contexto) {
 
   const vistaTrasA = construirEstadoVisibleParaBot(players, neutrals, botIdx);
   actualizarMemoriaBot(memoriaBot, vistaTrasA);
-  const decisionB = decidirHabilidadFaseBDificil(vistaTrasA, players, neutrals, botIdx, need, memoriaBot, invocationSet, lvl);
+  const decisionB = decidirHabilidadFaseBDificil(vistaTrasA, players, neutrals, botIdx, need, memoriaBot, invocationSet, lvl, conEntusiasta);
   if (decisionB) {
     resumen.detalleHabilidad = activarHabilidadFaseB(players, neutrals, botIdx, levelIdx, need, decisionB, vistaTrasA);
     resumen.habilidad = decisionB.name;

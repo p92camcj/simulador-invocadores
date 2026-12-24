@@ -20,6 +20,7 @@ import {
   apilarEnPortal, transformacionesDisponiblesMetamorfo,
   jugadoraProtegidaPorCentinela, estaProtegidoParaActivar,
   opcionesActivarHabilidad, generarVis, calcularResultadoFinal,
+  composicionMazoTotal, barajarEntusiastas, aplicarPenalizacionEntusiasta,
 } from '../js/utils.js';
 import { ocultarOtrasCentinelas, candidatosObjetivoMaestro, bajarCartaMaestro } from '../js/abilities.js';
 import {
@@ -168,6 +169,69 @@ test('construirPoolGemas marca como asterisco solo la primera Gema de menor valo
   const asteriscos = pool.filter(g => g.esAsterisco);
   assert.equal(asteriscos.length, 1);
   assert.equal(asteriscos[0].valor, 2);
+});
+
+console.log('Expansión del Entusiasta (utils.js)');
+
+const entusiasta = (visible = true) => ({ name: 'Entusiasta', vis: { public: visible } });
+const unitaria = () => ({ valor: 1, nivel: 'unitaria' });
+
+test('composicionMazoTotal: el Entusiasta solo aparece con la expansión, en cualquier set', () => {
+  const total = c => Object.values(c).reduce((a, b) => a + b, 0);
+  [['normal', 32], ['floral', 32], ['introductorio', 41]].forEach(([set, n]) => {
+    assert.equal('Entusiasta' in composicionMazoTotal(set), false);
+    assert.equal(total(composicionMazoTotal(set)), n);
+    assert.equal(composicionMazoTotal(set, true).Entusiasta, 2);
+    assert.equal(total(composicionMazoTotal(set, true)), n + 2);
+  });
+});
+
+test('barajarEntusiastas añade exactamente 2 al mazo de robo, conserva el resto y los mezcla', () => {
+  const posiciones = new Set();
+  for (let i = 0; i < 200; i++) {
+    const deck = Array.from({ length: 10 }, (_, k) => ({ name: `c${k}` }));
+    barajarEntusiastas(deck);
+    assert.equal(deck.length, 12);
+    assert.equal(deck.filter(c => c.name === 'Entusiasta').length, 2);
+    assert.equal(new Set(deck.map(c => c.name)).size, 11);
+    deck.forEach((c, k) => { if (c.name === 'Entusiasta') posiciones.add(k); });
+  }
+  assert.ok(posiciones.size > 2); // no se quedan siempre al final
+});
+
+test('Entusiasta: su dueña pierde una sola Gema de valor 1 y nadie más pierde nada', () => {
+  const players = [
+    { gems: [{ valor: 3, nivel: 'C' }, unitaria(), unitaria()], portals: [[entusiasta()]] },
+    { gems: [unitaria()], portals: [[{ name: 'Pícaro', vis: { public: true } }]] },
+  ];
+  assert.deepEqual(aplicarPenalizacionEntusiasta(players, []), [0]);
+  assert.deepEqual(players[0].gems, [{ valor: 3, nivel: 'C' }, unitaria()]);
+  assert.equal(players[1].gems.length, 1);
+});
+
+test('Entusiasta: sin Gemas de valor 1 no hay efecto (no se da cambio)', () => {
+  const gems = [{ valor: 2, nivel: 'C', esAsterisco: true }, { valor: 6, nivel: 'B' }];
+  const players = [{ gems: [...gems], portals: [[entusiasta()]] }];
+  assert.deepEqual(aplicarPenalizacionEntusiasta(players, []), []);
+  assert.deepEqual(players[0].gems, gems);
+});
+
+test('Entusiasta: bocabajo, tapado o en un Portal central no hace perder Gemas', () => {
+  const players = [
+    { gems: [unitaria()], portals: [[entusiasta(false)], []] },
+    { gems: [unitaria()], portals: [[entusiasta(), { name: 'Cronista', vis: { public: true } }]] },
+  ];
+  assert.deepEqual(aplicarPenalizacionEntusiasta(players, [[entusiasta()]]), []);
+  assert.deepEqual(players.map(p => p.gems.length), [1, 1]);
+});
+
+test('Entusiasta: dos en los Portales de la misma jugadora cuestan una Gema cada uno, hasta quedarse sin ellas', () => {
+  const conDos = [{ gems: [unitaria(), unitaria(), unitaria()], portals: [[entusiasta()], [entusiasta()]] }];
+  assert.deepEqual(aplicarPenalizacionEntusiasta(conDos, []), [0, 0]);
+  assert.equal(conDos[0].gems.length, 1);
+  const conUna = [{ gems: [unitaria()], portals: [[entusiasta()], [entusiasta()]] }];
+  assert.deepEqual(aplicarPenalizacionEntusiasta(conUna, []), [0]);
+  assert.equal(conUna[0].gems.length, 0);
 });
 
 console.log('Portales y protección de Centinela (utils.js)');
@@ -771,6 +835,15 @@ test('estimarProbabilidadesPersonajes: conteo de cartas (composición total - co
   assert.equal(r.desconocidos.Centinela, 4); // sin contabilizar, intacto
   assert.equal(r.totalHuecosDesconocidos, 32 - 4); // 4 cartas contabilizadas en total
   assert.equal(r.probabilidadPorNombre['Pícaro'], 5 / (32 - 4));
+});
+
+test('estimarProbabilidadesPersonajes: cuenta los 2 Entusiastas solo si la expansión está activada', () => {
+  const vista = { propiaCartaConocida: null, jugadoras: [{ idx: 0, esUnoMismo: true, portales: [null] }], neutrales: [] };
+  const sin = estimarProbabilidadesPersonajes(vista, { portales: {} }, 'normal');
+  const con = estimarProbabilidadesPersonajes({ ...vista, propiaCartaConocida: { name: 'Entusiasta' } }, { portales: {} }, 'normal', true);
+  assert.equal(sin.desconocidos.Entusiasta, undefined);
+  assert.equal(con.desconocidos.Entusiasta, 1); // 2 - el que conoce
+  assert.equal(con.totalHuecosDesconocidos, 34 - 1);
 });
 
 test('estimarProbabilidadesPersonajes: nunca necesita ni acepta el estado real, solo la vista saneada + memoria (mismo resultado si el contenido real de un Portal oculto cambia)', () => {

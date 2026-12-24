@@ -92,6 +92,7 @@ export function initSetup() {
     window.players = [];
     window.neutrals = [];
     window.invocationSet = $('#selInvocationSet')?.value || 'normal';
+    window.conEntusiasta = $('#chkEntusiasta')?.checked ?? false;
 
     // Leer nombres y crear objetos de jugador. Recorre los propios
     // elementos del formulario (en vez de FormData) para poder distinguir

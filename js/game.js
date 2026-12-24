@@ -1,5 +1,5 @@
 // game.js
-import { shuffle, draw, composicionMazoTotal, calcularResultadoFinal } from './utils.js';
+import { shuffle, draw, composicionMazoTotal, barajarEntusiastas, calcularResultadoFinal } from './utils.js';
 import { render } from './render.js';
 import { initActions } from './actions.js';
 import { decidirYJugarTurno } from './bot.js';
@@ -13,7 +13,7 @@ import { $ } from './utils.js';
 export function initGame() {
   // Construir mazo de personajes — cantidades reales de "Modo normal" según
   // docs/reglamento/REGLAMENTO.md ("Preparación del mazo de personajes"): no
-  // incluye Entusiasta (expansión aparte) ni Animales salvo que el set de
+  // incluye Entusiasta (expansión aparte, se baraja tras el reparto) ni Animales salvo que el set de
   // invocación elegido sea 'introductorio'. El set 'floral' NO es una
   // tercera variante de mazo: reutiliza este mismo mazo de "Modo normal"
   // (solo cambian nombre/combo de las cartas de invocación en
@@ -35,6 +35,10 @@ export function initGame() {
     draw(p, true);
     draw(p, false);
   });
+
+  // Expansión del Entusiasta: "se barajan los dos Entusiastas con el mazo de
+  // robo justo antes de comenzar la partida" (REGLAMENTO.md).
+  if (window.conEntusiasta) barajarEntusiastas(window.deck);
 
   // Inicializar estado de turnos
   window.levelIdx = 0;
@@ -102,6 +106,7 @@ export function nextTurn() {
       decidirYJugarTurno(window.players, window.neutrals, window.turn, {
         levelIdx: window.levelIdx,
         invocationSet: window.invocationSet,
+        conEntusiasta: window.conEntusiasta,
       });
     }, 500);
   }
