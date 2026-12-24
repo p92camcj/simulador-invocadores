@@ -1,6 +1,6 @@
 # Auditoría de reglas — reglamento vs. código real
 
-> **Última actualización:** 2026-07-21 18:59 (Europe/Madrid)
+> **Última actualización:** 2026-12-24 01:48 (Europe/Madrid)
 >
 > Informe de auditoría, no una tarea de código. Cruza
 > [`docs/reglamento/REGLAMENTO.md`](reglamento/REGLAMENTO.md) contra el
@@ -143,26 +143,26 @@ no con lógica de turno especial. Lo único que hace falta:
 
 ## 2. Personajes y habilidades incompletos
 
-### 2.1 Entusiasta
+### 2.1 Entusiasta (resuelto 2026-12-24)
 
-No entra en el mazo bajo ninguna circunstancia hoy (confirmado: `game.js`
-nunca referencia `'Entusiasta'` en `cantidadesModoNormal` ni en ninguna
-otra construcción de mazo), y no tiene ninguna lógica de habilidad en
-`abilities.js` ni en el bloque de comprobación de invocación de
-`actions.js`. Su habilidad pasiva ("si se ejecuta una invocación con éxito
-y un Entusiasta está bocarriba en un Portal, el jugador que lo tenga
-**pierde** una Gema de valor 1 o mayor, tomando el cambio") encajaría de
-forma natural en el mismo bloque de `actions.js` donde ya se procesan los
-bonus pasivos de Pícaro/Maestro tras una invocación exitosa, reutilizando
-`gastarGemaUnitaria()` (`utils.js`) para el "toma el cambio" (ya sabe
-convertir una Gema de mayor valor en unitarias).
+Implementado como expansión opcional, combinable con cualquier set:
 
-- **Archivos**: `js/game.js` (añadir al mazo solo si la expansión está
-  activada — necesita un toggle de configuración nuevo, ver
-  `docs/reglamento/REGLAMENTO.md`, "Expansión: el Entusiasta" — se baraja
-  con el mazo, no se reparte aparte), `js/setup.js` (toggle), `js/actions.js`
-  (penalización pasiva, junto al bloque de Pícaro/Maestro).
-- **Tamaño estimado**: **S–M**.
+- **Mazo**: con la casilla `#chkEntusiasta` marcada, `initGame()`
+  (`js/game.js`) llama a `barajarEntusiastas()` (`js/utils.js`) después de
+  apartar las 2 cartas de la caja y de repartir las manos. Es la lectura
+  literal de "se barajan los dos Entusiastas con el mazo de robo justo antes de
+  comenzar la partida": nunca se apartan ni salen en la mano inicial.
+- **Efecto pasivo**: `aplicarPenalizacionEntusiasta()` (`js/utils.js`),
+  llamada desde `js/actions.js` tras los bonus de Pícaro y Maestro. Cada
+  Entusiasta bocarriba en un Portal de jugadora le cuesta una Gema de valor 1
+  a su dueña; sin ninguna, no hay efecto (no se da cambio, decisión del
+  2026-11-05). En un Portal central no afecta a nadie.
+- **Lecturas donde el reglamento no concreta**: se aplica después del
+  reparto (la Gema recién ganada con un Pícaro puede perderse) y dos
+  Entusiastas en Portales de la misma jugadora cuestan una Gema cada uno, igual
+  que dos Pícaros dan una cada uno.
+- **Autómata**: sin estrategia propia. Solo se ha ajustado el conteo de cartas
+  de la dificultad difícil.
 
 ### 2.2 Maestro: habilidad activa (resuelto 2026-07-21)
 
@@ -497,7 +497,7 @@ la sección 1.
 | Cronomante: reintento tras cancelar, mismo Portal | ✅ Implementado | — |
 | Maestro: bonus pasivo (3 Gemas) | ✅ Implementado | — |
 | Maestro: habilidad activa (mover carta de mano ajena a un Portal de la propia jugadora afectada) | ✅ Implementado (2026-07-21) | — |
-| Entusiasta: en el mazo + habilidad pasiva | ❌ Pendiente | Media |
+| Entusiasta: expansión opcional, en el mazo + habilidad pasiva | ✅ Implementado (2026-12-24) | — |
 | Introductorio: variante completa de preparación de mazo | ❌ Pendiente | Media |
 | Modo Avanzado | ❌ Pendiente | Media |
 | Modo Experto (autómata + invocación Asterisco) | ❌ Pendiente | Baja (mayor esfuerzo, menor demanda probable) |

@@ -21,10 +21,13 @@ as of the last audit (2026-07-19), updated after implementing turn-sequence
 Fase B and the real Gem economy (also 2026-07-19 — see `CHANGELOG.md` for
 the version that shipped this):
 
-- Missing characters entirely: **Entusiasta** (not in the deck at all — it's
-  the optional expansion described in "Variantes y modos de juego", never
-  shuffled in by default) and its passive ability (lose a Gem on a
-  successful invocation). **Animales** (Reena, Sora, Lumo) *are* now in the
+- **Entusiasta** (implemented 2026-12-24) is the optional expansion from
+  "Variantes y modos de juego": off by default, enabled with
+  `#chkEntusiasta` in setup (`window.conEntusiasta`), works with any set.
+  `barajarEntusiastas()` adds its 2 cards *after* the 2 set-aside cards and
+  the opening hands; `aplicarPenalizacionEntusiasta()` runs from
+  `actions.js` after all Gems are handed out (both in `utils.js`). The deck
+  sizes below don't include those 2 cards. **Animales** (Reena, Sora, Lumo) *are* now in the
   deck, but only when the `introductorio` invocation set is selected (see
   `game.js`). **Not** for `floral`: floral reuses the exact same "Modo
   normal" deck as the `normal` set (32 cards) — it isn't a third deck
@@ -38,8 +41,8 @@ the version that shipped this):
   `introductorio`** — not the 43-card full component count, which is total
   physical cards across all modes, not what goes in a single deck.
 - Missing modes: Introductorio (as a full selectable deck-prep variant, not
-  just its invocation set), Avanzado, Experto (with the central autómata),
-  the 2v2 team variant, and the Entusiasta expansion. Note: today's
+  just its invocation set), Avanzado, Experto (with the central autómata)
+  and the 2v2 team variant. Note: today's
   `introductorio` invocation-set deck (32 base + 9 Animales = 41 cards) is
   actually closer in size/composition to what real **Avanzado** mode
   should be — real **Introductorio** mode has its own much smaller roster
@@ -95,7 +98,7 @@ the version that shipped this):
   and the Metamorfo's transformation are paid only with value-1 Gems (or,
   for central access only, by revealing an asterisk Gem) —
   `gastarGemaUnitaria()` no longer breaks larger Gems into ones. The
-  Entusiasta (not implemented yet) also loses only a value-1 Gem.
+  Entusiasta also makes its owner lose only a value-1 Gem.
 - **Fixed 2026-07-21 (DEUDA_TECNICA.md item 14)**: the transformation used
   to overwrite `stack.at(-1).name = v` directly, so a transformed Metamorfo
   was treated as the real imitated character everywhere `.name` was
@@ -133,7 +136,8 @@ rulebook text itself changes, the rulebook doc in the same commit.
 No backend, no database — all state lives in memory in the browser tab as
 plain JS objects hung off `window` (`window.players`, `window.neutrals`,
 `window.deck`, `window.levelIdx`, `window.turn`, `window.played`,
-`window.habilidadUsadaEsteTurno`, `window.invocationSet`, `window.LEVELS`,
+`window.habilidadUsadaEsteTurno`, `window.invocationSet`,
+`window.conEntusiasta`, `window.LEVELS`,
 `window.INVOCATION_SETS`). Refreshing the page loses the game. This
 global-state pattern is deliberate for a small single-file-per-concern app,
 but it means **module-local variables of the same name (e.g. a bare

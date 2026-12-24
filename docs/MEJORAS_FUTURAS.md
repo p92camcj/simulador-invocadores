@@ -114,8 +114,8 @@ Implementado en el mismo bloque de trabajo que separó la Fase B del turno
   mismo mazo de 32 cartas que `normal` (no es una tercera variante de
   mazo); una versión anterior de este cambio agrupaba mal `floral` con
   `introductorio`, lo que hacía imposible completar sus invocaciones — bug
-  corregido en la versión siguiente, ver `CHANGELOG.md`. Entusiasta sigue
-  sin entrar nunca en el mazo (es la expansión aparte).
+  corregido en la versión siguiente, ver `CHANGELOG.md`. Entusiasta solo
+  entra con su expansión (desde el 2026-12-24, ver más abajo).
 - **Maestro, bonus pasivo**: la comprobación ahora exige que Maestro sea
   requisito de la invocación **activa** (cualquier nivel, no solo `'A'`) y
   que no haya ningún Pícaro visible **en cualquier parte de la mesa** (no
@@ -215,23 +215,13 @@ trabajo concretas. La fuente de verdad de cómo debe comportarse cada una es
 tocar cualquiera de estos bloques, releer la sección correspondiente del
 reglamento, no fiarse de esta descripción resumida.
 
-### Personajes que faltan: Entusiasta
+### ~~Personajes que faltan: Entusiasta~~ (resuelto 2026-12-24)
 
-Falta por implementar el personaje **Entusiasta** por completo: la carta ni
-siquiera entra en el mazo hoy (es la expansión aparte descrita en
-"Variantes y modos de juego" — se baraja aparte justo antes de empezar,
-no forma parte de la preparación normal del mazo), y su habilidad pasiva
-(perder una Gema de valor 1 o superior cuando se completa cualquier
-invocación con el Entusiasta bocarriba en un Portal) no existe en
-`js/abilities.js`. Los **Animales** (Reena, Sora, Lumo) ya están
-integrados — sin habilidad propia, que es fiel al reglamento ("no tienen
-ninguna habilidad") — y entran en el mazo solo cuando el set de invocación
-elegido es `introductorio` (el único que los necesita; `floral` reutiliza
-el mazo normal sin Animales, ver `js/game.js`). Tamaño **S–M**: necesita
-un toggle nuevo en la configuración (la expansión es opt-in), añadirlo al
-mazo condicionalmente, y la penalización pasiva reutilizando
-`gastarGemaUnitaria()` (`js/utils.js`) para el "toma el cambio" — ver
-`docs/AUDITORIA_REGLAS.md`, sección 2.1.
+La expansión se activa con una casilla en la preparación de la partida, con
+cualquier set. Detalle y lecturas del reglamento en
+`docs/AUDITORIA_REGLAS.md`, sección 2.1. Posible refinamiento futuro: que el
+autómata sepa jugar el Entusiasta en Portales ajenos o tapar el propio; hoy lo
+trata como una carta sin utilidad para la invocación.
 
 ### ~~Maestro: habilidad activa nueva~~ (resuelto 2026-07-21)
 

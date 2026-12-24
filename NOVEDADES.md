@@ -6,6 +6,17 @@ detalle técnico completo, mira `CHANGELOG.md`.
 
 ---
 
+## 1.26.0.90 - 2026-12-24
+
+- **Ya puedes jugar con la expansión del Entusiasta.** Márcala al preparar la
+  partida, con el set de invocación que quieras: se añaden dos Entusiastas al
+  mazo justo antes de empezar.
+- **Cuidado con tenerlo delante:** si se completa una invocación y hay un
+  Entusiasta bocarriba en tu Portal, pierdes una Gema de valor 1. Si no tienes
+  ninguna, no pasa nada.
+- **Las partidas con autómatas en difícil ya no se quedan paradas** cuando se
+  acaba el mazo.
+
 ## 1.25.0.86 - 2026-11-05
 
 - **Nuevo botón "Reglamento"** arriba del todo: abre el reglamento completo

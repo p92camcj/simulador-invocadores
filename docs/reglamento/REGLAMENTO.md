@@ -1,6 +1,6 @@
 # Reglamento — Invocadores
 
-> **Última actualización:** 2026-11-05 16:55 (Europe/Madrid)
+> **Última actualización:** 2026-12-24 01:48 (Europe/Madrid)
 >
 > Este documento es la **fuente de verdad** del reglamento del juego de mesa
 > «Invocadores», transcrito y organizado a partir del PDF de reglas más
@@ -459,8 +459,9 @@ se da cambio: si no tiene ninguna Gema de valor 1, el efecto no se aplica y
 no pierde ninguna Gema.
 
 > **Cambio respecto a versiones anteriores (confirmado con el autor,
-> 2026-11-05):** antes decía "(o mayor y toma el cambio)". El Entusiasta
-> todavía no está en el simulador.
+> 2026-11-05):** antes decía "(o mayor y toma el cambio)". En el
+> simulador, el Entusiasta es una opción de la preparación desde el
+> 2026-12-24.
 
 ---
 

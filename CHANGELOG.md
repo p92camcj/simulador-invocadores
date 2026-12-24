@@ -4,6 +4,38 @@ Todas las versiones importantes del simulador de Invocadores.
 
 ---
 
+## [1.26.0.90] - 2026-12-24
+
+### Añadido
+- **Expansión del Entusiasta**, opcional y combinable con cualquier set:
+  casilla `#chkEntusiasta` en la preparación (`index.html`, `js/setup.js`),
+  que fija `window.conEntusiasta`. Desactivada por defecto.
+- `barajarEntusiastas()` (`js/utils.js`): añade los 2 Entusiastas al mazo de
+  robo y lo rebaraja. `initGame()` la llama tras apartar las 2 cartas de la
+  caja y repartir las manos ("justo antes de comenzar la partida",
+  `REGLAMENTO.md`), así que nunca se apartan ni salen en la mano inicial.
+- `aplicarPenalizacionEntusiasta()` (`js/utils.js`): al completar una
+  invocación, cada Entusiasta bocarriba en un Portal de jugadora le cuesta a su
+  dueña una Gema de valor 1 (`gastarGemaUnitaria()`, sin cambio). Se aplica
+  después de repartir todas las Gemas, incluidas las de Pícaro y Maestro. En un
+  Portal central no afecta a nadie. El aviso de invocación completada dice
+  quién ha perdido Gema.
+- `composicionMazoTotal()` y `estimarProbabilidadesPersonajes()` aceptan
+  `conEntusiasta`, para que el conteo de cartas del autómata difícil sea
+  correcto. Sin estrategia nueva.
+- Icono del Entusiasta en `iconos` (solo existía la imagen).
+
+### Corregido
+- **La partida podía bloquearse con autómatas en dificultad difícil.** Con el
+  mazo agotado y solo la carta conocida en la mano,
+  `decidirJugadaFaseADificil()` podía elegir la carta oculta, que no existía.
+  `construirEstadoVisibleParaBot()` expone ahora `tieneCartaOcultaPropia`
+  (si la tiene, no cuál es). Fallo anterior a esta versión, sin relación con
+  la expansión.
+
+### Tests
+- 8 tests nuevos en `tests/run-tests.mjs` (79 en total).
+
 ## [1.25.0.86] - 2026-11-05
 
 ### Añadido
