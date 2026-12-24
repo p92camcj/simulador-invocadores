@@ -80,6 +80,8 @@ export function construirEstadoVisibleParaBot(players, neutrals, botIdx) {
     // La carta oculta propia NUNCA se expone — ni siquiera como `null` con
     // nombre: directamente no existe ningún campo para ella en esta vista.
     propiaCartaConocida: propiaVisible ? { name: propiaVisible.name } : null,
+    // Solo SI la tiene (nunca cuál es): con el mazo agotado puede faltarle.
+    tieneCartaOcultaPropia: yo.hand.some(c => c.vis?.owner !== true),
     gemasPropiasTotalExacto: yo.gems.length ? yo.gems.reduce((a, g) => a + (g.valor || 0), 0) : 0,
     // Gemas de valor 1 propias: las únicas con las que se puede pagar un
     // coste (no se da cambio, REGLAMENTO.md fase B).
@@ -384,6 +386,9 @@ export function decidirJugadaFaseADificil(vista, memoriaBot, need, invocationSet
         ),
       });
     }
+    // Con el mazo agotado puede no haber carta oculta: ofrecerla dejaba a la
+    // bot sin jugada legal y la partida bloqueada.
+    if (conocida && vista.tieneCartaOcultaPropia === false) return;
     // Carta oculta propia: identidad desconocida ni siquiera para el
     // propio bot — se evalúa con la distribución de probabilidad completa,
     // nunca con certeza de que complete la invocación.

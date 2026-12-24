@@ -30,6 +30,7 @@ import {
 } from '../js/bot-probabilidad.js';
 import {
   listaPortalesConDestino, describirObjetivoHabilidad, decidirJugadaFaseA,
+  construirEstadoVisibleParaBot, decidirJugadaFaseADificil,
   candidatosCronomante, decidirCronomanteNormal,
   decidirEstrategaNormal, decidirEstrategaDificil,
   decidirCronistaAdversarialNormal, decidirOcultistaAdversarialNormal,
@@ -942,6 +943,20 @@ test('Normal: prefiere tapar el Portal ajeno con el único requisito visible de 
   };
   const decision = decidirJugadaFaseA(vista, need);
   assert.equal(decision.destKey, 'a:1:0'); // tapa a Ana en vez de jugar en su propio Portal vacío
+});
+
+test('Difícil: con el mazo agotado y sin carta oculta en la mano, juega siempre la conocida (antes bloqueaba la partida)', () => {
+  const players = [
+    { name: 'Bot', gems: [], portals: [[]], hand: [{ name: 'Cronista', vis: { owner: true } }] },
+    { name: 'Ana', gems: [], portals: [[]], hand: [] },
+  ];
+  const need = ['Aprendiz', 'Pícaro', 'Centinela'];
+  const vista = construirEstadoVisibleParaBot(players, [[]], 0);
+  assert.equal(decidirJugadaFaseADificil(vista, { portales: {} }, need, 'normal', 'C').usaConocida, true);
+  // Con carta oculta sí la prefiere aquí: la conocida no sirve para la invocación.
+  players[0].hand.push({ name: 'Pícaro', vis: { owner: false, others: true } });
+  const vista2 = construirEstadoVisibleParaBot(players, [[]], 0);
+  assert.equal(decidirJugadaFaseADificil(vista2, { portales: {} }, need, 'normal', 'C').usaConocida, false);
 });
 
 test('valorEsperadoDeAccion (Bloque 3): el término adversarial permite preferir denegar/tapar a una rival aunque el beneficio propio directo sea nulo', () => {
