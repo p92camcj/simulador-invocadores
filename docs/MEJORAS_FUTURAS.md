@@ -67,8 +67,8 @@ dificultad lo consideran ahora en Fase A (jugar carta):
   personaje) para una jugadora humana, heurística mínima (se queda con la
   carta requerida por la invocación activa si aplica, si no al azar) para
   una autómata. Si ya hay un picker en curso se pospone y se reintenta en
-  el siguiente `render()`. El bug (b) de la misma entrada sigue sin
-  reproducirse — no tocado en este cambio, ver más abajo.
+  el siguiente `render()`. El bug (b) de la misma entrada no se tocó
+  en este cambio; se cerró el 2026-12-24 por no reproducible, ver más abajo.
 
 - **Jugador autómata ("bot")**: se pueden combinar jugadoras humanas y
   autómatas (controladas por la app) dentro del límite de 2-5 jugadoras.
@@ -221,7 +221,7 @@ Falta por implementar el personaje **Entusiasta** por completo: la carta ni
 siquiera entra en el mazo hoy (es la expansión aparte descrita en
 "Variantes y modos de juego" — se baraja aparte justo antes de empezar,
 no forma parte de la preparación normal del mazo), y su habilidad pasiva
-(perder una Gema de valor 1 o superior cuando se completa cualquier
+(perder una Gema de valor 1 cuando se completa cualquier
 invocación con el Entusiasta bocarriba en un Portal) no existe en
 `js/abilities.js`. Los **Animales** (Reena, Sora, Lumo) ya están
 integrados — sin habilidad propia, que es fiel al reglamento ("no tienen
@@ -230,7 +230,7 @@ elegido es `introductorio` (el único que los necesita; `floral` reutiliza
 el mazo normal sin Animales, ver `js/game.js`). Tamaño **S–M**: necesita
 un toggle nuevo en la configuración (la expansión es opt-in), añadirlo al
 mazo condicionalmente, y la penalización pasiva reutilizando
-`gastarGemaUnitaria()` (`js/utils.js`) para el "toma el cambio" — ver
+`gastarGemaUnitaria()` (`js/utils.js`; no se da cambio) — ver
 `docs/AUDITORIA_REGLAS.md`, sección 2.1.
 
 ### ~~Maestro: habilidad activa nueva~~ (resuelto 2026-07-21)
@@ -266,8 +266,8 @@ completar la invocación activa") y la falta de persistencia ya están
 corregidas (`js/abilities.js`, `case 'Metamorfo'`, ver `CLAUDE.md`): el
 picker ahora ofrece `PERSONAJES_NO_ANIMALES` (`js/utils.js`) completo menos
 el propio Metamorfo, en cualquier momento del turno, y la transformación ya
-era persistente en la práctica (nada del código revertía `.name`) — solo
-hacía falta quitar la restricción para que se pudiera observar. El coste en
+dura mientras el Metamorfo siga visible en la cima de su Portal (desde el
+2026-11-05 se revierte al taparlo, ponerlo bocabajo o llevárselo a una mano). El coste en
 Gemas ya usa el modelo real (`gastarGemaUnitaria` en `js/utils.js`) y, si
 el Metamorfo está en un Portal central, se suma al coste normal de activar
 un Portal central (2 Gemas en total, ver `docs/reglamento/REGLAMENTO.md`) —
@@ -293,32 +293,20 @@ bloqueada por nada: solo hace falta cambiar `cartaImgHtml()`/
 `.aspecto` superpuesta a media opacidad encima, en vez de resolver una sola
 imagen a partir de `.aspecto || .name`.
 
-### Clarividente: bug (b) pendiente de reproducir (bug (a) ya resuelto)
+### ~~Clarividente: bug (b)~~ (cerrado 2026-12-24 — no reproducible)
 
-**Actualización 2026-07-21**: esta entrada sustituía a una anterior que
-concluía que no hacía falta implementar nada (con el argumento de que el
-invariante "una carta visible y una oculta" nunca se rompía de verdad). El
-dueño del proyecto probó la partida y confirmó dos bugs reales y distintos.
-El **bug (a)** (sin picker ni elección real, periodo de gracia que no
-cortaba el efecto cuando otra jugadora tapaba la Clarividente) ya está
-**resuelto** — ver "Resuelto recientemente (2026-07-21, tras incorporar el
-jugador autómata)" más arriba. Queda pendiente únicamente el bug (b):
+El bug (a) (sin picker ni elección real; periodo de gracia que no cortaba el
+efecto) está **resuelto** desde el 2026-07-21, ver "Resuelto recientemente"
+más arriba.
 
-**b. Reportado por el dueño del proyecto tras jugar una partida: al robar
-carta al final de turno, la jugadora pierde la visibilidad de AMBAS
-cartas de su mano, en vez de mantener la que normalmente vería (su carta
-`vis.owner === true`) y perder solo la que veía de más gracias a la
-Clarividente.** Esta sesión intentó reproducir el escenario jugando
-directamente en el navegador (ver commits de esta ronda) en varias
-variantes — grace period ya activo al jugar una carta ajena a la
-Clarividente, y Clarividente genuinamente activa durante todo el turno
-seguida de robo de reposición — y en ambos casos el resultado observado
-fue el invariante normal (una carta visible, una oculta), no la pérdida de
-ambas. **No se ha localizado la causa raíz todavía**: queda como bug
-reportado, pendiente de reproducir con más detalle (número de jugadoras,
-en qué punto exacto del turno, qué acción concreta lo dispara) antes de
-poder señalar una línea de código concreta — no asumir que es el mismo
-mecanismo que el bug (a) sin verificarlo primero.
+El bug (b) se reportó tras jugar una partida: al robar carta al final de
+turno, la jugadora perdía la visibilidad de AMBAS cartas de su mano. El
+2026-07-21 se intentó reproducir en el navegador (periodo de gracia activo
+al jugar una carta ajena a la Clarividente, y Clarividente activa todo el
+turno seguida de robo) y en ambos casos se mantuvo una carta visible y otra
+oculta. **Cerrado por no reproducible (decisión de Julio).** No se cambió
+código por este motivo. Si vuelve a ocurrir, reabrirlo anotando número de
+jugadoras, momento del turno y acción que lo dispara.
 
 ### ~~Marcador final y desempate~~ (resuelto 2026-07-21 — cálculo, sin pantalla dedicada)
 

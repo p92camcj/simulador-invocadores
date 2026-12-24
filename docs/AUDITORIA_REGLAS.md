@@ -1,26 +1,15 @@
 # Auditoría de reglas — reglamento vs. código real
 
-> **Última actualización:** 2026-07-21 18:59 (Europe/Madrid)
+> **Última actualización:** 2026-12-24 01:40 (Europe/Madrid)
 >
 > Informe de auditoría, no una tarea de código. Cruza
 > [`docs/reglamento/REGLAMENTO.md`](reglamento/REGLAMENTO.md) contra el
-> estado real de `js/*.js` en la versión `1.13.11.67` (tras el autómata
-> `js/bot.js`, la corrección del ítem 16 de `DEUDA_TECNICA.md` y toda la
-> ronda de deuda técnica del 2026-07-21). No sustituye a
-> `docs/MEJORAS_FUTURAS.md` ni a `docs/DEUDA_TECNICA.md` — los complementa;
-> el detalle largo de cada hallazgo vive aquí, esos otros documentos solo
-> se actualizan con la conclusión accionable (ver el final de cada
-> sección).
->
-> **Reauditoría 2026-07-21 (2)**: se releyó el informe completo contra el
-> código real posterior al autómata y a la ronda de deuda técnica. Ver
-> sección 7 (nueva) para el resultado de revisar específicamente cómo
-> interactúa `js/bot.js` con cada mecánica que esta sección 3 ya señalaba
-> como conflictiva. Conclusión corta: **ningún bug nuevo encontrado**; los
-> hallazgos de las secciones 1-6 siguen con el mismo estado que ya tenían
-> (los marcados "Corregido" siguen corregidos, los "Pendiente" siguen
-> pendientes) — se han refrescado únicamente las referencias de versión de
-> este encabezado.
+> estado real de `js/*.js`. La auditoría completa se hizo el 2026-07-20/21
+> sobre la versión `1.13.11.67`; el 2026-12-24 se puso al día el estado
+> (secciones 5 y 6 y notas fechadas) contra la versión `1.25.0.86`, sin
+> volver a auditar las interacciones de las secciones 3 y 7. Las secciones
+> narrativas describen el código en su fecha. No sustituye a
+> `docs/MEJORAS_FUTURAS.md` ni a `docs/DEUDA_TECNICA.md`: los complementa.
 
 ---
 
@@ -28,7 +17,7 @@
 
 Solo existe hoy la preparación de "Modo normal" (`js/game.js`,
 `initGame()`): 32 cartas (10 personajes no-animales, cantidades reales de
-`cantidadesModoNormal`), + 9 Animales si el set de invocación elegido es
+`CANTIDADES_MODO_NORMAL`), + 9 Animales si el set de invocación elegido es
 `introductorio`, apartando 2 cartas al azar sin mirar. Los 3 **sets de
 invocación** (`introductorio`/`normal`/`floral`, `INVOCATION_SETS` en
 `utils.js`) sí están completos y correctos — lo que falta es que
@@ -146,8 +135,8 @@ no con lógica de turno especial. Lo único que hace falta:
 ### 2.1 Entusiasta
 
 No entra en el mazo bajo ninguna circunstancia hoy (confirmado: `game.js`
-nunca referencia `'Entusiasta'` en `cantidadesModoNormal` ni en ninguna
-otra construcción de mazo), y no tiene ninguna lógica de habilidad en
+nunca añade `'Entusiasta'`, que no está en `CANTIDADES_MODO_NORMAL` ni en
+`CANTIDADES_ANIMALES`), y no tiene ninguna lógica de habilidad en
 `abilities.js` ni en el bloque de comprobación de invocación de
 `actions.js`. Su habilidad pasiva ("si se ejecuta una invocación con éxito
 y un Entusiasta está bocarriba en un Portal, el jugador que lo tenga
@@ -156,6 +145,11 @@ forma natural en el mismo bloque de `actions.js` donde ya se procesan los
 bonus pasivos de Pícaro/Maestro tras una invocación exitosa, reutilizando
 `gastarGemaUnitaria()` (`utils.js`) para el "toma el cambio" (ya sabe
 convertir una Gema de mayor valor en unitarias).
+
+**Actualización 2026-12-24**: desde el 2026-11-05 no se da cambio de Gemas.
+El reglamento dice ahora que se pierde una Gema de valor 1 (sin ella no se
+aplica el efecto), así que ya no hay que "tomar el cambio";
+`gastarGemaUnitaria()` ya se comporta así.
 
 - **Archivos**: `js/game.js` (añadir al mazo solo si la expansión está
   activada — necesita un toggle de configuración nuevo, ver
@@ -377,6 +371,11 @@ que la transformación sigue sin revertirse nunca automáticamente — mismo
 comportamiento de fondo que antes, solo que ahora modelado con el campo
 correcto.
 
+**Actualización 2026-12-24**: desde el 2026-11-05 (`1.24.1.83`) la
+transformación sí se revierte: al quedar tapado el Metamorfo, al ponerlo
+bocabajo el Ocultista o al llevárselo la Cronista a la mano, se borra
+`.aspecto`. Estratega lo conserva. Lo anterior queda como histórico.
+
 ### 3.6 Clarividente (mano oculta al resto) + intercambio de Aprendiz (verificado, sin hueco)
 
 **Actualización 2026-07-21**: el bug (a) descrito en `MEJORAS_FUTURAS.md`
@@ -402,10 +401,11 @@ las cartas que antes eran de la otra jugadora) para el resto, exactamente
 como pide la regla ("mientras esta jugadora tenga la Clarividente
 visible...").
 
-El bug (b) (pérdida de visibilidad de AMBAS cartas al robar, reportado tras
-jugar una partida) sigue sin reproducirse ni confirmarse — ver
-`MEJORAS_FUTURAS.md`, no se ha tocado nada relacionado con el robo de
-cartas en esta ronda de cambios.
+**Bug (b) — cerrado por no reproducible (decisión de Julio, 2026-12-24)**:
+la pérdida de visibilidad de AMBAS cartas al robar, reportada tras jugar una
+partida, no se pudo reproducir. No se cambió código por este motivo. Si
+vuelve a ocurrir, se reabre con los pasos exactos (ver
+`MEJORAS_FUTURAS.md`).
 
 ### 3.7 Hallazgo adicional — Estratega puede reubicar la protección de una Centinela a otra jugadora (verificado como correcto, no un bug)
 
@@ -474,7 +474,9 @@ contempla equipos, eso queda para cuando se aborde esa variante.
   lo ya cerrado, es alcance todavía no construido.
 
 No queda ningún ítem abierto en este bloque más allá de lo ya recogido en
-la sección 1.
+la sección 1. Comprobado de nuevo el 2026-12-24: el reparto de `setup.js`
+sigue siendo el de la tabla y las cantidades viven en
+`CANTIDADES_MODO_NORMAL` / `composicionMazoTotal()` (`utils.js`).
 
 ---
 
@@ -484,16 +486,16 @@ la sección 1.
 |---|---|---|
 | Reparto de Portales por nº de jugadoras (2–5) | ✅ Implementado | — |
 | Mazo "Modo normal" / `floral` (32 cartas) | ✅ Implementado | — |
-| Fase A/B independientes, economía de Gemas | ✅ Implementado | — |
+| Fase A/B independientes, economía de Gemas (sin cambio; el asterisco revelado se conserva) | ✅ Implementado | — |
 | Protección de Centinela (Ocultista/Cronista/Cronomante/Estratega/Aprendiz) | ✅ Implementado | — |
 | Auto-giro al aparecer una 2ª Centinela (Fase A) | ✅ Implementado | — |
 | Ocultista puede revelar una Centinela oculta sin re-disparar el auto-giro (bug, sección 3.1) | ✅ Corregido | — |
-| Metamorfo: transformación libre y persistente | ✅ Implementado | — |
+| Metamorfo: transformación libre, dura mientras siga visible en la cima; ficha única | ✅ Implementado (2026-11-05) | — |
 | Metamorfo: apariencia separada de identidad real (protección/restricción/bonus no siguen al disfraz) | ✅ Corregido | — |
 | Metamorfo: disfraz visual con ficha superpuesta semitransparente (solo cosmético, ver [`MEJORAS_FUTURAS.md`](MEJORAS_FUTURAS.md)) | ❌ Pendiente | Baja |
 | Clarividente: mano completa oculta al resto | ✅ Implementado (decisión de mesa) | — |
 | Clarividente: corte inmediato + elección activa al perder visibilidad (bug a) | ✅ Corregido (2026-07-21) | — |
-| Clarividente: pérdida de ambas cartas al robar (bug b, sin reproducir) | ❓ Sin confirmar | — |
+| Clarividente: pérdida de ambas cartas al robar (bug b) | ⚪ Cerrado: no reproducible (2026-12-24) | — |
 | Cronomante: reintento tras cancelar, mismo Portal | ✅ Implementado | — |
 | Maestro: bonus pasivo (3 Gemas) | ✅ Implementado | — |
 | Maestro: habilidad activa (mover carta de mano ajena a un Portal de la propia jugadora afectada) | ✅ Implementado (2026-07-21) | — |
@@ -503,6 +505,9 @@ la sección 1.
 | Modo Experto (autómata + invocación Asterisco) | ❌ Pendiente | Baja (mayor esfuerzo, menor demanda probable) |
 | Variante 2 contra 2 | ❌ Pendiente (bloqueada por suma por equipo, no por marcador) | Media |
 | Marcador final y desempate | ✅ Implementado (2026-07-21) | — |
+| Pantalla de resultados propia (hoy `confirm()`) | ❌ Pendiente | Baja |
+| Abandonar o reiniciar la partida en curso | ❌ Pendiente | Baja |
+| Autómata: usa las 7 habilidades activas en `'normal'` y `'dificil'` | ✅ Implementado (2026-07-21) | — |
 | Jugar carta: 3 métodos coexistentes (clic/drag&drop/panel) | ✅ Implementado | — |
 | Grid único interactivo con visibilidad real | ✅ Implementado | — |
 | Bloqueo de objetivo de habilidad en el grid | ✅ Implementado | — |
@@ -516,6 +521,12 @@ de que existiera `js/bot.js`. Esta sección revisa, mecánica a mecánica, si
 la incorporación del autómata (y de las correcciones posteriores: escape
 de nombres, `todosLosPortales()`, el cobro real de Gemas de Portal central
 del ítem 16) abre algún hueco nuevo.
+
+> **Aviso 2026-12-24**: esta sección es anterior a `1.18.0.77`–`1.24.0.83`.
+> Hoy el autómata activa las 7 habilidades en las dos dificultades, así que
+> las premisas de 7.1 (solo Ocultista/Cronista), 7.2 y 7.3 (nunca activa
+> Cronomante ni Metamorfo) ya no son ciertas. Sus conclusiones no se han
+> vuelto a auditar con esas habilidades.
 
 ### 7.1 Centinela + autómata (verificado, sin hueco)
 

@@ -14,114 +14,67 @@ around a table with each participant looking at the same shared screen
 
 ## ⚠️ Read this before touching game logic
 
-**The code and the rulebook are not currently in sync.** `docs/reglamento/REGLAMENTO.md`
-is the source of truth for how the game is actually meant to be played today;
-`js/*.js` implements an older, simplified prototype of the rules. Known gaps
-as of the last audit (2026-07-19), updated after implementing turn-sequence
-Fase B and the real Gem economy (also 2026-07-19 — see `CHANGELOG.md` for
-the version that shipped this):
+`docs/reglamento/REGLAMENTO.md` is the source of truth for how the game is
+meant to be played. `js/*.js` implements the "Modo normal" rules, but not
+the whole rulebook. State verified against the code on 2026-12-24 (version
+`1.25.0.86`).
 
-- Missing characters entirely: **Entusiasta** (not in the deck at all — it's
-  the optional expansion described in "Variantes y modos de juego", never
-  shuffled in by default) and its passive ability (lose a Gem on a
-  successful invocation). **Animales** (Reena, Sora, Lumo) *are* now in the
-  deck, but only when the `introductorio` invocation set is selected (see
-  `game.js`). **Not** for `floral`: floral reuses the exact same "Modo
-  normal" deck as the `normal` set (32 cards) — it isn't a third deck
-  variant, it only renames/recombines the invocation cards
-  (`INVOCATION_SETS.floral`). Floral's required characters (Ocultista,
-  Centinela, Maestro, Clarividente, ...) don't even exist in the
-  introductorio deck, so grouping floral with introductorio for deck
-  purposes made its invocations uncompletable — a real bug that shipped in
-  `1.4.0.26` and was fixed in the very next version, see `CHANGELOG.md`.
-  So: `game.js`'s deck is **32 cards for `normal` and `floral`**, **41 for
-  `introductorio`** — not the 43-card full component count, which is total
-  physical cards across all modes, not what goes in a single deck.
-- Missing modes: Introductorio (as a full selectable deck-prep variant, not
-  just its invocation set), Avanzado, Experto (with the central autómata),
-  the 2v2 team variant, and the Entusiasta expansion. Note: today's
-  `introductorio` invocation-set deck (32 base + 9 Animales = 41 cards) is
-  actually closer in size/composition to what real **Avanzado** mode
-  should be — real **Introductorio** mode has its own much smaller roster
-  (Reena/Sora/Lumo/Pícaro/Aprendiz/Cronista/Estratega/Cronomante only, **29
-  cards**, no cards set aside) that doesn't exist in code yet. See
-  `docs/AUDITORIA_REGLAS.md` §1 for the exact numbers and per-mode size
-  estimates (S/M/L).
-- No tiebreak logic or final scoreboard at game end — this is the
-  highest-priority gap of the ones tracked in `docs/MEJORAS_FUTURAS.md`,
-  since it also blocks the 2v2 variant (team score needs a scoreboard to
-  sum into) and it's literally how the game decides a winner.
-- **Fixed 2026-07-21**: `case 'Ocultista'` in `abilities.js` used to be able
-  to reveal a Centinela that the auto-hide (`ocultarOtrasCentinelas`, Fase
-  A) had turned face-down, without re-triggering that auto-hide —
-  reachable sequence ending with two simultaneously-visible Centinelas.
-  Now fixed: after toggling visibility, if the revealed card's real
-  identity (`.name`, not appearance — see the Metamorfo note below) is
-  `'Centinela'`, it calls `ocultarOtrasCentinelas()` too. Full repro and
-  resolution note in `docs/AUDITORIA_REGLAS.md` §3.1 and
-  `docs/DEUDA_TECNICA.md` (moved to "Resueltos").
-- **Fixed 2026-07-21**: Maestro's rulebook **active** ability (`case
-  'Maestro'` in `abilities.js`, now in `PERSONAJES_CON_HABILIDAD`) is
-  implemented — move a card another player can see (their hidden-to-self
-  card, `vis.others === true`) straight to **that same player's own
-  Portal** (not the Maestro's), then that player draws a replacement via
-  `reponerManoSiFalta()` (`utils.js`, factored out of the identical
-  end-of-turn draw logic in `actions.js`). Note the rulebook itself had an
-  internal contradiction here — its main paragraph said "to that same
-  selected player's Portal" but its own change-note said "to his own
-  Portal" (the Maestro's); confirmed with the project owner and fixed in
-  `docs/reglamento/REGLAMENTO.md` that the main paragraph was correct.
-  Respects Centinela protection via the same `jugadorProtegidoComoObjetivo()`
-  helper Aprendiz already used (renamed from
-  `jugadorProtegidoContraAprendiz` since it's no longer Aprendiz-specific).
-  The pure logic (`candidatosObjetivoMaestro()`, `bajarCartaMaestro()`,
-  both exported from `abilities.js`) is deliberately separated from the
-  `picker()` orchestration so it's testable in `tests/run-tests.mjs`
-  without a DOM. The passive three-Gem bonus (unaffected by this change)
-  already existed with its condition bug fixed (see CHANGELOG).
-- Metamorfo in `abilities.js` now matches the current rulebook: the old
-  restriction ("only the character that completes the invocation") is gone
-  — the picker offers all of `PERSONAJES_NO_ANIMALES` (`utils.js`) minus
-  Metamorfo itself, any time on the player's turn, independent of `need` or
-  what's still in the deck. **Updated 2026-11-05:** the transformation
-  (`.aspecto`, the physical token) lasts only while the Metamorfo stays
-  visible on top of its Portal — covering it (`apilarEnPortal()` in
-  `utils.js`), flipping it face down (Ocultista) or taking it to a hand
-  (Cronista) returns the token to the reserve, so it comes back as a plain
-  Metamorfo if uncovered later. Estratega swapping whole Portals keeps it.
-  Two Metamorfos can never hold the same token at once
-  (`transformacionesDisponiblesMetamorfo()`).
-- **Updated 2026-11-05: no change is ever given for Gems.** Central Portals
-  and the Metamorfo's transformation are paid only with value-1 Gems (or,
-  for central access only, by revealing an asterisk Gem) —
-  `gastarGemaUnitaria()` no longer breaks larger Gems into ones. The
-  Entusiasta (not implemented yet) also loses only a value-1 Gem.
-- **Fixed 2026-07-21 (DEUDA_TECNICA.md item 14)**: the transformation used
-  to overwrite `stack.at(-1).name = v` directly, so a transformed Metamorfo
-  was treated as the real imitated character everywhere `.name` was
-  compared — including Centinela protection, Ocultista's own restriction,
-  and passive bonuses, none of which the rulebook's interpretation note
-  allows apparence to trigger. Card objects now carry two separate fields:
-  `.name` (real identity, never overwritten — stays `'Metamorfo'` forever)
-  and `.aspecto` (the imitated character, set by `case 'Metamorfo'`).
-  Protection/restriction/passive-bonus checks (`jugadoraProtegidaPorCentinela`,
-  `estaProtegidoParaActivar`, `esCentinelaVisible`, `ocultarOtrasCentinelas`,
-  Clarividente, Pícaro's bonus, the Maestro bonus rewritten in `actions.js`
-  to scan for a real `.name === 'Maestro'` instead of reusing the
-  aspecto-based invocation `map`) all read `.name`. Invocation-combo
-  fulfillment/Gem distribution (`actions.js`) and everything rendered on
-  screen (`mostrarCarta()` in `utils.js`, `cartaImgHtml()` calls in
-  `render.js`) read `card.aspecto || card.name` instead — a transformed
-  Metamorfo's card art already shows the imitated character (it just
-  doesn't have the "psst, it's really a Metamorfo" overlay badge yet, see
-  `docs/MEJORAS_FUTURAS.md`). The one deliberate exception:
-  `opcionesActivarHabilidad()` (`utils.js`) labels the Fase-B ability menu
-  with real identity, not appearance — clicking that option always
-  triggers Metamorfo's own re-transform ability, never the imitated
-  character's, so the label has to say so.
-- Modo Experto's 4th invocation ("Asterisco"/Madain, 4 characters incl.
-  Metamorfo + all 3 Animales) is defined as `INVOCATION_ASTERISCO` in
-  `utils.js` but deliberately **not** wired into any real game flow yet.
+### Not implemented yet
+
+- **Entusiasta** (optional expansion, "Variantes y modos de juego"): never
+  shuffled into the deck and no passive ability (on a successful invocation,
+  its owner loses a value-1 Gem). Only its card image is registered in
+  `iconos` (`utils.js`).
+- **Modo Introductorio** as a deck-preparation variant: only its invocation
+  set exists. The real roster (Reena, Sora, Lumo, Pícaro, Aprendiz, Cronista,
+  Estratega, Cronomante; **29 cards**, none set aside) is not in the code.
+- **Modo Avanzado**: no mode selector. Today's `introductorio` invocation set
+  (32 base + 9 Animales = 41 cards, 2 set aside) happens to match its deck
+  composition. See `docs/AUDITORIA_REGLAS.md` §1.
+- **Modo Experto** (central autómata, Gem swap at the end): the 4th
+  invocation ("Asterisco") is defined as `INVOCATION_ASTERISCO` in `utils.js`
+  but deliberately **not** wired into any game flow.
+- **2v2 team variant**: no teams; `calcularResultadoFinal()` adds up and
+  breaks ties per player, not per team.
+- **UI gaps** (not rules): a transformed Metamorfo shows the imitated
+  character with no overlay badge; the final result is shown with
+  `confirm()`, not a results screen; there is no button to abandon or restart
+  a game in progress.
+
+### Deck composition
+
+`composicionMazoTotal()` (`utils.js`) gives **32 cards for `normal` and
+`floral`** and **41 for `introductorio`**, before 2 random cards are set
+aside. `floral` reuses the "Modo normal" deck: it only renames/recombines
+the invocation cards (`INVOCATION_SETS.floral`), and its required characters
+don't exist in the introductorio roster. 43 is the total physical card count
+across all modes, not what goes into a single deck.
+
+### Implemented, with invariants to respect
+
+- **Final scoreboard and tiebreak** (2026-07-21): `calcularResultadoFinal()`
+  (`utils.js`) applies the rulebook's full tiebreak chain using
+  `window.invocacionesCompletadas`; `finalizarPartida()` (`game.js`) shows it.
+- **Maestro**: passive bonus and active ability (move a card you can see in
+  another player's hand to **that same player's** Portal; they draw a
+  replacement via `reponerManoSiFalta()`). Respects Centinela protection
+  (`jugadorProtegidoComoObjetivo()`) and cannot target a player with a
+  visible Clarividente.
+- **Metamorfo**: card objects have `.name` (real identity, never
+  overwritten, stays `'Metamorfo'`) and `.aspecto` (imitated character).
+  Protection, restrictions and passive bonuses read `.name`; invocation
+  fulfilment, Gem distribution and rendering read `aspecto || name`. The
+  Fase B menu labels it with its real identity. It can imitate any of
+  `PERSONAJES_NO_ANIMALES` except itself. The transformation lasts only while
+  it stays visible on top of its Portal: covering it (`apilarEnPortal()`),
+  flipping it face down (Ocultista) or taking it to a hand (Cronista) removes
+  `.aspecto`. Estratega swapping whole Portals keeps it. Two Metamorfos can't
+  imitate the same character (`transformacionesDisponiblesMetamorfo()`).
+- **No change is ever given for Gems**: central Portals and the Metamorfo's
+  transformation are paid only with value-1 Gems (or, for central access
+  only, by revealing an asterisk Gem, which the player keeps).
+- **Centinela**: revealing a real Centinela with Ocultista re-triggers
+  `ocultarOtrasCentinelas()`, so two are never visible at once.
 
 Do not assume any given piece of game logic is correct just because it's
 already in the code — check it against `docs/reglamento/REGLAMENTO.md`
@@ -190,11 +143,10 @@ in `nextTurn()`.
   `applyAbility()`, a simulated click on `#btnEndTurn`), including
   programmatically resolving whatever `picker()`/`pickerPortal()` modal
   `applyAbility()` opens (same `#pickerSelect`/`#pickerOk` a human click
-  would use) — it never duplicates rules logic. The `'normal'` heuristic
-  only ever activates Ocultista or Cronista in Fase B (Estratega,
-  Cronomante, Aprendiz, Metamorfo, Maestro are deliberately left out of
-  this level — Maestro specifically needs the expected-value engine to
-  pick a sensible target, see below).
+  would use) — it never duplicates rules logic. Since `1.24.0.83` both
+  difficulties use all 7 active abilities in Fase B: `'normal'` with simple
+  conditions (`decidir*Normal`), `'dificil'` by expected value
+  (`decidirHabilidadFaseBDificil`).
 - **`js/bot-probabilidad.js`** — card-counting/expected-value engine for
   the `'dificil'` difficulty, added 2026-07-21. Every function is pure (no
   DOM, no `window`, no real `players`/`neutrals`) — it only ever receives
@@ -219,9 +171,7 @@ in `nextTurn()`.
   Gem, see `actions.js`'s `arr[0] !== null` check), plus a bonus if the
   play deterministically completes the invocation right now. `bot.js`'s
   `'dificil'` heuristic evaluates every (card × Portal) combination this
-  way for Fase A, and Ocultista/Cronista/**Maestro** for Fase B (Maestro's
-  evaluation is deterministic, since its target card's identity is already
-  known with certainty via `cartaOcultaPublica`) — not implemented: an
+  way for Fase A, and every active ability for Fase B — not implemented: an
   optional tiebreak against rivals' estimated Gems the original task
   description allowed but didn't require (see the comment in
   `decidirJugadaFaseADificil`, `js/bot.js`), and any awareness of "don't
@@ -252,9 +202,9 @@ in `nextTurn()`.
   one `switch` case per character ability activated via Fase B (Ocultista,
   Cronista, Cronomante, Estratega, Aprendiz, Metamorfo, Maestro — exactly
   `PERSONAJES_CON_HABILIDAD` in `utils.js`). Centinela and Clarividente are
-  deliberately **not** cases here: both are passive/automatic, so there's
-  no reachable `case 'Centinela'`/`case 'Clarividente'` in this `switch` —
-  don't add one back. Centinela's actual logic lives in the exported
+  passive/automatic: there is no `case 'Centinela'` (don't add one), and
+  `case 'Clarividente'` is an unreachable empty no-op. Centinela's actual
+  logic lives in the exported
   `ocultarOtrasCentinelas(stackJugada, players, neutrals)` (also in this
   file), called directly from `actions.js` right after `stack.push(...)` in
   Fase A, every time the played card is a Centinela — not through
@@ -263,8 +213,7 @@ in `nextTurn()`.
   Centinela just became visible" event as Fase A). `need` is the active
   invocation's required-character array; pass it explicitly from the
   caller, don't recompute it here from globals. It's currently unused by
-  every case (Metamorfo dropped its use of it — see the rulebook-sync note
-  above) but stays in the signature for Modo Experto's future Asterisco
+  every case (Metamorfo dropped its use of it) but stays in the signature for Modo Experto's future Asterisco
   invocation. Always call this with `window.levelIdx` explicitly from
   outside the module. `candidatosObjetivoMaestro(players, ownerIdx)` and
   `bajarCartaMaestro(players, neutrals, targetIdx, portalIdx)` are exported
@@ -300,8 +249,8 @@ in `nextTurn()`.
   `sumaGemas`/`gastarGemaUnitaria`/`gastarGemaAsterisco`/
   `pagarActivacionPortalCentral`/`construirPoolGemas`). This is where the
   rulebook gaps above are most visible — start here when bringing a rule up
-  to date. `player.gems` is an array of `{ valor, nivel, esAsterisco? }`
-  objects, not a plain number — see the Gem-economy helpers for how to
+  to date. `player.gems` is an array of `{ valor, nivel, esAsterisco?,
+  revelada? }` objects, not a plain number — see the Gem-economy helpers for how to
   read/spend it.
 - **`js/pwa-install.js`** / **`service-worker.js`** / **`manifest.json`** —
   PWA install prompt and offline caching. Not game logic.
@@ -327,14 +276,15 @@ in `nextTurn()`.
   fragility, duplication, missing tests) as opposed to rulebook gaps.
 - **`docs/MEJORAS_FUTURAS.md`** — backlog of new scope: catching up with
   the rulebook, the future networked-multiplayer direction, and UX ideas.
-- **`docs/AUDITORIA_REGLAS.md`** — point-in-time audit (2026-07-20)
-  cross-referencing the rulebook against the real code, with size
-  estimates (S/M/L) per missing mode/character and a deep dive into
-  ability-interaction edge cases (Centinela protection, Cronomante state
-  across turn/game boundaries, Metamorfo identity surviving being moved by
-  other abilities, Clarividente + Aprendiz). Where it disagrees with a
-  summary above, trust the audit — it was produced by reading the actual
-  code, this summary is prose that can drift.
+- **`docs/AUDITORIA_REGLAS.md`** — point-in-time audit (2026-07-20, status
+  table updated 2026-12-24) cross-referencing the rulebook against the real
+  code, with size estimates (S/M/L) per missing mode/character and a deep
+  dive into ability-interaction edge cases (Centinela protection, Cronomante
+  state across turn/game boundaries, Metamorfo identity, Clarividente +
+  Aprendiz). Its narrative sections are dated; check the code before relying
+  on a line-level claim.
+- **`docs/DIARIO.md`** — project log; read the latest entries before
+  starting.
 - **`CHANGELOG.md`** — full version history.
 
 ## Regla de prioridad: deuda técnica antes que alcance nuevo
@@ -368,9 +318,10 @@ from its first version.
 No build/lint tooling, no `package.json` — this is plain static HTML/CSS/JS.
 Verification of any UI/game-flow change is still manual: open `index.html`
 (or serve the folder locally) and play through the scenario being changed.
-Since 2026-07-21 there's a minimal automated check for the pure logic in
-`js/utils.js`/`js/abilities.js` (Gem economy, portal traversal, Centinela
-protection, Fase B options) — no framework, native `node:assert`:
+Since 2026-07-21 there's a minimal automated check for pure logic (Gem
+economy, Portals, Centinela protection, Fase B options, Maestro, final
+scoreboard, bot decisions and probability engine) — no framework, native
+`node:assert`:
 
 ```bash
 node tests/run-tests.mjs
