@@ -213,11 +213,16 @@ export function opcionesFaseB(partida) {
  * habilidad del turno como usada. `origen` es la clave de opcionesActivarHabilidad ('own:<j>' | 'central:<k>').
  */
 export function completarActivacion(partida, { origen, personaje, usarAsterisco = false }) {
+  let sinPagar = [];
   if (String(origen).startsWith('central:')) {
     // `usarAsterisco` solo cuenta si la jugadora tiene a la vez Gemas de 1 y
     // una de asterisco: preguntarlo es cosa de la interfaz, no del motor.
-    pagarActivacionPortalCentral(partida.players[partida.turn], { usarAsterisco });
+    const jugadora = partida.players[partida.turn];
+    if (!pagarActivacionPortalCentral(jugadora, { usarAsterisco })) {
+      // No debería pasar: opcionesFaseB no ofrece un Portal que no se puede pagar.
+      sinPagar = invalida(`${jugadora.name} no tiene Gemas de valor 1 ni Gema de asterisco con las que pagar la activación (no se da cambio).`);
+    }
   }
   partida.habilidadUsadaEsteTurno = true;
-  return [{ tipo: 'habilidadAplicada', jugadora: partida.turn, origen, personaje }];
+  return [{ tipo: 'habilidadAplicada', jugadora: partida.turn, origen, personaje }, ...sinPagar];
 }

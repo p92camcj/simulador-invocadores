@@ -86,7 +86,7 @@ Este documento sirve como **guía de referencia** para el código modularizado d
 | `contarGemasUnitarias(player)` | `función` | Nº de Gemas de valor 1 sin asterisco: las únicas con las que se paga un coste (no se da cambio). |
 | `gastarGemaUnitaria(player)` | `función` | Gasta 1 Gema de valor 1 (sin asterisco). **No da cambio**: si no tiene ninguna suelta devuelve `false` sin tocar nada, aunque tenga Gemas de valor superior. |
 | `puedePagarActivacionCentral(player, esMetamorfo = false)` | `función` | ¿Puede pagar un Portal central sin cambio? 1 Gema de valor 1 o un asterisco; si es el Metamorfo, además otra Gema de valor 1. Lo usa `opcionesActivarHabilidad()`. |
-| `pagarActivacionPortalCentral(player, opciones = {})` | `función` | Cobra el coste de activar la habilidad de un Portal central: gratis revelando la Gema de asterisco, o 1 Gema de valor 1 (sin cambio). Si tiene ambas opciones pregunta con `confirm()`, salvo que se pase `opciones.usarAsterisco` (el autómata pasa `false`). Si solo tiene una, usa esa. `false` si no pudo pagar. |
+| `pagarActivacionPortalCentral(player, opciones = {})` | `función` | Cobra el coste de activar la habilidad de un Portal central: gratis revelando la Gema de asterisco, o 1 Gema de valor 1 (sin cambio). Si tiene ambas opciones manda `opciones.usarAsterisco` (por defecto, la Gema de 1); si solo tiene una, usa esa. No pregunta ni avisa: a una persona se le pregunta antes, en `actions.js`. `false` si no pudo pagar. |
 | `construirPoolGemas(valores)` | `función` | Construye y mezcla el pool de 5 Gemas de una invocación, marcando la de menor valor como `esAsterisco`. |
 | `aplicarBonusPasivosInvocacion(players, neutrals, need, automata?)` | `función` | Bonus pasivos al completar una invocación, llamada desde `terminarTurno()` (motor, vía `actions.js`) tras repartir las Gemas de la invocación. Primero el Maestro (3 Gemas de valor 1 a la dueña del único Maestro real visible, si es requisito y no hay ningún Pícaro real visible en toda la mesa), después el Pícaro (1 Gema de valor 1 por cada Pícaro real visible en un Portal de jugadora, que luego se voltea bocabajo; el de un Portal central ni cobra ni se voltea). El orden importa: si se volteaba antes a los Pícaros, el Maestro cobraba aunque hubiera uno visible. Con `automata` (Modo Experto) los Portales centrales son suyos: cobra el Maestro y el Pícaro centrales (y ese Pícaro se voltea). Función pura, testable. |
 | `calcularResultadoFinal(players, invocacionesCompletadas)` | `función` | Clasificación final de la partida (REGLAMENTO.md, "Final de la partida"): ordena a las jugadoras por mayor `sumaGemas()`, desempatando con (1) nº de invocaciones DISTINTAS en las que participó (niveles de `LEVELS` presentes en `player.gems`, sin contar Gemas `nivel: 'unitaria'`), (2) Gema de mayor valor en la ÚLTIMA invocación de `invocacionesCompletadas` (orden real en que se completaron en esa partida, no siempre C→B→A), (3) repetir con la anterior, y así hacia atrás; empate compartido si persiste. Función pura (usada por `js/game.js`, `finalizarPartida()`), devuelve `{ stats, ganadores, motivoDesempate, objetivoCumplido }`. Sin ninguna invocación completada, `ganadores` vacío y `objetivoCumplido: false` (objetivo principal no cumplido: nadie gana, 1.38.6). |
@@ -117,14 +117,14 @@ transformada vuelve a una mano y se rejuega.
 ---
 
 ## js/abilities.js
-**Propósito:** Adaptador web de las habilidades (fase 3 de la separación motor / interfaz). Las reglas están en `js/motor/habilidades.js`; este módulo solo contesta sus peticiones con los `picker()` del navegador y sus avisos con `alert()`.
+**Propósito:** Adaptador web de las habilidades (fase 3 de la separación motor / interfaz). Las reglas están en `js/motor/habilidades.js`; este módulo solo contesta sus peticiones con los `picker()` del navegador y sus avisos con `avisar()` (`js/avisos.js`).
 
 ### Exportaciones
 
 | Nombre             | Tipo      | Descripción |
 |--------------------|-----------|-------------|
 | `applyAbility(name, ownerIdx, stack, players, neutrals, levelIdx, need = [], onComplete)` | `función` | Aplica la habilidad de `name` desde el Portal `stack` de `players[ownerIdx]` llamando a `aplicarHabilidad()` del motor con `estado.partida` y `uiNavegador`. `onComplete` se llama una sola vez, cuando la habilidad tiene efecto de verdad. Firma sin cambios por compatibilidad con `actions.js` y `bot.js` (`players`, `neutrals`, `levelIdx` y `need` ya no se usan: el motor lee `estado.partida`, que son los mismos arrays). |
-| `uiNavegador` | `objeto` | Interfaz web para el motor: `pedir()` abre `pickerPortal()` para peticiones de tipo `'portal'` (también se puede clicar el Portal en el tablero) y `picker()` para `'eleccion'`; `avisar()` muestra el motivo de un `accionInvalida` con `alert()`. |
+| `uiNavegador` | `objeto` | Interfaz web para el motor: `pedir()` abre `pickerPortal()` para peticiones de tipo `'portal'` (también se puede clicar el Portal en el tablero) y `picker()` para `'eleccion'`; `avisar()` muestra el motivo de un `accionInvalida` con `avisar()`. |
 | `ocultarOtrasCentinelas`, `girarOtrasCentinelasSiAparece`, `candidatosObjetivoMaestro` | `funciones` | Re-exportadas de `js/motor/habilidades.js` (ver allí). |
 | `bajarCartaMaestro(players, neutrals, targetIdx, portalIdx, mazo = window.deck)` | `función` | La de `js/motor/habilidades.js`, pero si no se le pasa mazo roba de `window.deck`. |
 
@@ -616,7 +616,7 @@ pantalla de inicio, barra de la partida y panel Ambiente).
 | `espectaculoActivo()` / `fijarEspectaculo(bool)` | `función` | Lee / cambia el interruptor. Al desactivarlo se descartan las escenas pendientes. |
 | `anunciarCartaJugada(jugadoraIdx, destKey)` | `función` | Fase A, llamada desde `jugarCartaSeleccionadaEn()` (`actions.js`) justo después de apilar la carta. Escena: el Portal se abre, el personaje sale de él y lo que había antes encima "pasa al pasado". Centinela añade su onda de escudo. |
 | `envolverHabilidad(name, ownerIdx, stack, onComplete)` | `función` | Fase B. Devuelve un `onComplete` envuelto: hace una foto pública de la mesa al activar y, cuando la habilidad se aplica de verdad, la compara con la de después y lanza la escena propia de cada personaje (Metamorfo se transforma conservando su humo y su silueta; Maestro hace bajar la carta de la otra jugadora a su Portal; Cronomante trae una carta de la pila —el pasado— al Portal —el presente—; Cronista, Ocultista, Estratega, Aprendiz). Si se cancela un picker, no hay escena. La usan `actions.js` y `bot.js`. |
-| `anunciarInvocacion({ nivel, nombre, need, recompensas })` | `función` | Escena de invocación completada (los personajes requeridos convergen en el círculo y aparece el nombre de la invocación con las Gemas que recibe cada jugadora, solo el número, nunca el valor). Devuelve `true` si se escenificó, en cuyo caso `actions.js` no muestra el `alert()` de texto. |
+| `anunciarInvocacion({ nivel, nombre, need, recompensas })` | `función` | Escena de invocación completada (los personajes requeridos convergen en el círculo y aparece el nombre de la invocación con las Gemas que recibe cada jugadora, solo el número, nunca el valor). Devuelve `true` si se escenificó, en cuyo caso `actions.js` no muestra el aviso de texto. |
 | `rutaFigura(nombre)` / `rutaCriatura(nombreInvocacion)` | `función` | Ruta del arte de cuerpo entero de un personaje, o de la criatura de una invocación (Cirelia, Baelorith, Aelgorth y Madain; la de Madain sale de la ilustración `assets/personajes/madain-original.jpg` recortada sobre fondo blanco); `null` si no hay. Las usa también `render.js` para los retratos pequeños del panel de la invocación activa. |
 | `fijarDifusorEscenas(fn)` | `función` | (1.41.2) `sala.js` registra cómo reenviar cada escena a las invitadas. `anunciarCartaJugada`, `envolverHabilidad` y `anunciarInvocacion` le pasan siempre su escena (`{ tipo: 'carta', actor, destino }`, `{ tipo: 'habilidad', nombre, actor, claveOrigen }`, `{ tipo: 'invocacion', nivel, nombre, need, recompensas, gemasAutomata, entusiastas }`: solo datos públicos), aunque la mesa use otra vista o tenga las escenas apagadas. |
 | `reproducirEscenasRemotas(escenas, antes)` / `fotoMesaPublica()` | `función` | (1.41.2) Invitada: escenifica las escenas que llegan con un estado. Se llama con el estado nuevo ya puesto y antes de `render()`, para que el Escenario/Por bloques reciba la escena y la vista nueva en el mismo lote; en la Mesa, la escena de habilidad compara con `antes` (la foto pública previa). |
@@ -642,23 +642,36 @@ pantalla de inicio, barra de la partida y panel Ambiente).
 
 ---
 
-## js/mesa3d.js
-**Propósito:** Vista **Mesa 3D**, la interfaz del simulador (la vista clásica en columnas se retiró en 1.32.3), pensada para jugar con el dedo en el móvil y también usada en ordenador (estilos en `mesa3d.css`, solo CSS 3D, sin librerías; `body.vista-mesa` es una clase fija en `index.html`). Mesa en perspectiva con cartas 3D (cara y dorso), tu mano abajo en abanico, rivales arriba y Portales centrales en medio. No contiene reglas: actúa con las acciones exportadas de `actions.js` (`seleccionarCartaMano`, `jugarEnPortal`, `elegirPortalObjetivo`, `activarHabilidad`, `cancelarSeleccion`, `ejecutarFinDeTurno`) y `salirAlMenu()` de `game.js`. Borra al cargar la antigua preferencia `invocadores.vista`.
-
-Interacción: tocar una carta de la mano la levanta y los Portales brillan; tocar un Portal la juega (la carta vuela hasta él). También se puede arrastrar con el dedo. Tocar un Portal sin carta elegida lo amplía; en la Fase B los Portales con habilidad activable llevan un ✦ y, al tocarlos, ofrecen activarla. Los `picker()` se convierten en hojas inferiores con botones grandes; si piden un Portal, la hoja es compacta y los Portales válidos se pueden tocar en la mesa. `alert()` se muestra como aviso flotante que no bloquea. Desde 1.28 cada cambio se celebra con efectos en una capa aparte (`.m-efectos`): onda y chispas al entrar o aterrizar una carta, destello al voltear o transformar, salto del contador de Gemas al ganar, chip de requisito que se ilumina al cumplirse y, al completar una invocación (sin el modo Escenas), rayos, la criatura y temblor de la mesa. La pantalla de inicio también se rediseña en esta vista (cabecera con las criaturas, botones redondeados, selectores + / −). Con varias humanas, cada cambio de turno muestra un telón para pasar el móvil sin enseñar la mano. El menú ☰ de la barra superior incluye "Salir al menú de inicio" (`salirAlMenu()` en `game.js`).
+## js/avisos.js
+**Propósito:** Avisos flotantes que no bloquean. La app no usa diálogos nativos (lo comprueba `tests/avisos.mjs`). Sin dependencias.
 
 ### Exportaciones
 
 | Nombre | Tipo | Descripción |
 |--------|------|-------------|
-| `initMesa3D()` | `función` | Prepara la pantalla de inicio, conecta los toques y el arrastre y envuelve `alert()` (aviso flotante durante la partida). Llamada desde `index.js`. |
+| `mostrarAviso(texto, { duracion })` | `función` | Aviso flotante en este dispositivo. |
+| `avisar(texto)` | `función` | Aviso para quien decide: aquí o, dentro de `conCanalAvisos()`, en el dispositivo de la invitada online. |
+| `conCanalAvisos(destino, fn)` | `función` | Ejecuta `fn` mandando sus avisos a `destino`. La usa `conDecisor()` (`js/red/sala.js`). |
+
+---
+
+## js/mesa3d.js
+**Propósito:** Vista **Mesa 3D**, la interfaz del simulador (la vista clásica en columnas se retiró en 1.32.3), pensada para jugar con el dedo en el móvil y también usada en ordenador (estilos en `mesa3d.css`, solo CSS 3D, sin librerías; `body.vista-mesa` es una clase fija en `index.html`). Mesa en perspectiva con cartas 3D (cara y dorso), tu mano abajo en abanico, rivales arriba y Portales centrales en medio. No contiene reglas: actúa con las acciones exportadas de `actions.js` (`seleccionarCartaMano`, `jugarEnPortal`, `elegirPortalObjetivo`, `activarHabilidad`, `cancelarSeleccion`, `ejecutarFinDeTurno`) y `salirAlMenu()` de `game.js`. Borra al cargar la antigua preferencia `invocadores.vista`.
+
+Interacción: tocar una carta de la mano la levanta y los Portales brillan; tocar un Portal la juega (la carta vuela hasta él). También se puede arrastrar con el dedo. Tocar un Portal sin carta elegida lo amplía; en la Fase B los Portales con habilidad activable llevan un ✦ y, al tocarlos, ofrecen activarla. Los `picker()` se convierten en hojas inferiores con botones grandes; si piden un Portal, la hoja es compacta y los Portales válidos se pueden tocar en la mesa. Los avisos son flotantes y no bloquean (`js/avisos.js`). Desde 1.28 cada cambio se celebra con efectos en una capa aparte (`.m-efectos`): onda y chispas al entrar o aterrizar una carta, destello al voltear o transformar, salto del contador de Gemas al ganar, chip de requisito que se ilumina al cumplirse y, al completar una invocación (sin el modo Escenas), rayos, la criatura y temblor de la mesa. La pantalla de inicio también se rediseña en esta vista (cabecera con las criaturas, botones redondeados, selectores + / −). Con varias humanas, cada cambio de turno muestra un telón para pasar el móvil sin enseñar la mano. El menú ☰ de la barra superior incluye "Salir al menú de inicio" (`salirAlMenu()` en `game.js`).
+
+### Exportaciones
+
+| Nombre | Tipo | Descripción |
+|--------|------|-------------|
+| `initMesa3D()` | `función` | Prepara la pantalla de inicio, y conecta los toques y el arrastre. Llamada desde `index.js`. |
 | `renderMesa3D()` | `función` | Pinta la mesa. La llama `render()` en cada pintado. Solo reescribe el DOM si el HTML cambia, y anima los Portales que cambian (`cambioPortal`). |
 | `pickerMesa(titulo, opciones, cb, onCancel)` | `función` | Hoja inferior de `picker()`; `render.js` delega siempre en ella. |
 | `hayPickerMesaAbierto()` | `función` | Para que la elección de la Clarividente (`render.js`) espere si ya hay una pregunta abierta. |
 | `anunciarTurnoMesa(jugadora, esAutomata)` | `función` | Cambio de turno en la mesa (telón o rótulo). La llama `nextTurn()`. |
 | `retardoAutomata()` | `función` | Pausa antes de que juegue una autómata (1,3 s, para poder seguir su jugada). |
-| `mostrarAviso(texto)` | `función` | Aviso flotante. |
-| `preguntarMesa(titulo, opciones, responder)` | `función` | Pregunta de varias opciones en hoja inferior (sustituye a `confirm()`; la usa `actions.js` para elegir entre revelar la Gema de asterisco o pagar una Gema de 1). |
+| `informarMesa(titulo, cuerpo)` | `función` | Hoja de información con botón "Cerrar" (`cuerpo` es HTML ya escapado). Devuelve la hoja. |
+| `preguntarMesa(titulo, opciones, responder)` | `función` | Pregunta de varias opciones en hoja inferior, también en el menú de inicio (la usa `actions.js` para elegir entre revelar la Gema de asterisco o pagar una Gema de 1). |
 | `mostrarFinMesa({ motivo, resultado }, alJugarOtra)` | `función` | Marcador final con confeti (clasificación de `calcularResultadoFinal`; con `objetivoCumplido: false`, "Nadie gana" sin confeti), botón para jugar otra vez y opción de ver cómo ha quedado la mesa. Lo llama `finalizarPartida()` después de repintar la mesa (así se ven las Gemas repartidas en la última invocación). Desde 1.42.0 también guarda la partida en el historial de este dispositivo (`registrarPartidaTerminada()` de `js/perfiles.js`); en la mesa y en cada invitada online, sin duplicados por `idPartida`. |
 | `salirDeMesa()` | `función` | Limpia la mesa al volver al menú (`resetJuego()`). |
 
@@ -700,7 +713,7 @@ Interacción: tocar una carta de la mano la levanta y los Portales brillan; toca
 | `comprobarFinPorManoVacia(partida)` | `función` | Si la jugadora activa no tiene cartas, marca `juegoTerminado` y devuelve `partidaTerminada`. |
 | `validarFaseB(partida)` | `función` | `[]` si la jugadora activa puede activar una habilidad (ha jugado carta y no ha usado ninguna este turno), o `accionInvalida` con el motivo. |
 | `opcionesFaseB(partida)` | `función` | `{ opciones }` (de `opcionesActivarHabilidad()`, `utils.js`) o `{ eventos }` con `accionInvalida` si no se puede o no hay ninguna. |
-| `completarActivacion(partida, { origen, personaje, usarAsterisco = false })` | `función` | Tras aplicar una habilidad: cobra el acceso con `pagarActivacionPortalCentral()` si `origen` es `'central:<k>'` (revelando la Gema de asterisco si `usarAsterisco` y también tiene Gemas de 1; la web lo pregunta antes, el autómata pasa `false`) y marca `habilidadUsadaEsteTurno`. |
+| `completarActivacion(partida, { origen, personaje, usarAsterisco = false })` | `función` | Tras aplicar una habilidad: cobra el acceso con `pagarActivacionPortalCentral()` si `origen` es `'central:<k>'` (revelando la Gema de asterisco si `usarAsterisco` y también tiene Gemas de 1; la web lo pregunta antes, el autómata pasa `false`) y marca `habilidadUsadaEsteTurno`. Si no se pudo cobrar, añade un `accionInvalida`. |
 
 ---
 

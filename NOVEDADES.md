@@ -6,6 +6,13 @@ detalle técnico completo, mira `CHANGELOG.md`.
 
 ---
 
+## 1.42.3.226 - 2026-12-25
+
+- **Adiós a las ventanas del navegador.** Los avisos y las preguntas del
+  menú de inicio (descartar una partida guardada, borrar lo que han
+  aprendido las autómatas, invitar a una sala o instalar la app en el
+  iPhone) salen ahora con el mismo aspecto que los de la partida.
+
 ## 1.42.2.230 - 2026-11-21
 
 - **Partidas online: el Pícaro roba su Gema en todas las pantallas.** Al

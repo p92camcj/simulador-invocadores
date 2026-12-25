@@ -64,7 +64,7 @@ todo en la fase 4, al convertir `actions.js` en adaptador.
   `invocacionCompletada { nivel, nombre, need, recompensas }`,
   `partidaTerminada { motivo }`, `habilidadAplicada`.
 - `js/actions.js` ya no contiene reglas: llama al motor y traduce los
-  eventos a `alert()`, `render()` y escenas del modo espectáculo.
+  eventos a `avisar()`, `render()` y escenas del modo espectáculo.
   `js/game.js` pregunta al motor si la partida acaba por mano vacía.
 - `draw()` y `reponerManoSiFalta()` (`utils.js`) aceptan el mazo como
   argumento (por defecto, `window.deck`), para que el motor robe del mazo
@@ -96,7 +96,7 @@ todo en la fase 4, al convertir `actions.js` en adaptador.
   estaría abierto. Un cliente de red puede envolver `pedir` en una promesa
   por fuera.
 - `js/abilities.js` queda como adaptador web: `uiNavegador` contesta las
-  peticiones con `picker()`/`pickerPortal()` y los avisos con `alert()`, y
+  peticiones con `picker()`/`pickerPortal()` y los avisos con `avisar()`, y
   `applyAbility()` mantiene su firma (la usan `actions.js` y `bot.js`).
   Sigue re-exportando las funciones puras de siempre.
 - El Cronomante pendiente vive en `partida.cronomantePortalInvestigado`.
@@ -123,18 +123,15 @@ todo en la fase 4, al convertir `actions.js` en adaptador.
   no deja referencias viejas en los botones.
 - La pregunta "¿revelar la Gema de asterisco?" al activar un Portal central
   sale del motor: `completarActivacion` recibe `usarAsterisco` y la web lo
-  pregunta con `confirm()` antes de llamar.
+  pregunta antes de llamar, con callback (`preguntarUsoAsterisco()`).
 - Tests: `node tests/motor-adaptadores.mjs`.
 - Pendiente (no bloquea la fase 5):
   - Los alias `window.players`, `window.turn`... siguen existiendo. Los
     usan `render.js`, `game.js`, `setup.js` y el resto de la web. Quitarlos
     es mecánico pero toca casi todos los archivos; se hará cuando haga
     falta, por ejemplo al montar el multijugador.
-  - `utils.js` aún tiene un `alert()`/`confirm()` de respaldo dentro de
-    `pagarActivacionPortalCentral()` (solo si se llama sin `usarAsterisco`
-    o sin Gemas para pagar, cosa que `opcionesActivarHabilidad` ya evita).
   - El turno del autómata sigue orquestado desde `game.js` (`nextTurn` con
-    `setTimeout`) y su resumen sale con `alert()`: es presentación.
+    `setTimeout`) y se narra desde el historial: es presentación.
 
 ### Primera piel nueva: Mesa 3D (1.27.0)
 

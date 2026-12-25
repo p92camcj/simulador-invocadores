@@ -29,6 +29,26 @@
 
 ## Resueltos
 
+### ~~10. `alert()` / `confirm()` bloqueantes para todo el flujo de juego~~ (resuelto)
+
+- **Qué era**: turnos, habilidades, pago de Gemas, invocaciones y final de
+  partida usaban diálogos nativos del navegador, que bloquean y no dejan
+  rastro. La retirada de la vista clásica (1.32.3) dejó ya casi todo en la
+  Mesa; quedaban `window.alert` parcheado, los diálogos del menú de inicio
+  y del juego online, y un respaldo en `pagarActivacionPortalCentral()`.
+- **Cómo se resolvió** (1.42.3, 2026-12-25): avisos que no bloquean en
+  `js/avisos.js`; preguntas y textos en hojas con callback
+  (`preguntarMesa()`, `informarMesa()`, `preguntarJugadora()`); lo ocurrido
+  queda en el historial de jugadas (`js/historial.js`, 1.32.0).
+- **Relación con el ítem 16**: el pago del Portal central se pregunta con
+  callback y no se marca la habilidad como usada hasta cobrar; la pregunta no
+  se puede cancelar. `opcionesActivarHabilidad()` sigue impidiendo activar
+  sin poder pagar y, si aun así fallara el cobro, el motor lo dice.
+- **Verificado**: `tests/avisos.mjs` impide que vuelvan los diálogos nativos;
+  en Edge, dos partidas completas de tres autómatas (con y sin escenas), los
+  dos pagos del Portal central, en la mesa y desde una invitada online, y los
+  avisos del menú, sin ningún diálogo nativo.
+
 ### ~~17. Vista clásica congelada pendiente de borrar~~ (resuelto)
 
 Resuelto en 1.32.3. La vista clásica se congeló en 1.32.1 y se borró en
@@ -476,34 +496,3 @@ identidad vs. apariencia del Metamorfo) se resolvieron el 2026-07-21, ver
   documentado como pendiente por si en el futuro se justifica (p. ej. al
   añadir la habilidad activa del Maestro).
 
-### 10. `alert()` / `confirm()` bloqueantes para todo el flujo de juego
-
-- **Dónde**: repartido por `js/actions.js`, `js/game.js`, `js/utils.js`
-  (pago de Gemas en `pagarActivacionPortalCentral`) y `js/abilities.js` —
-  varias llamadas a `alert()`/`confirm()` en total (cambio de turno,
-  activar habilidad, pagar coste de Portal central, invocación completa,
-  fin de partida, validaciones de formulario).
-- **Descripción**: cada aviso de turno, cada confirmación de habilidad y
-  el mensaje de fin de partida usan diálogos nativos del navegador, que
-  bloquean el hilo de JS y no dejan rastro visual de lo ocurrido una vez
-  cerrados.
-- **Impacto real**: funcional (no rompe nada), pero intrusivo para jugar
-  y sin historial de lo que ha pasado en la partida — un problema de
-  calidad/mantenibilidad de código más que de reglas. La alternativa (UI
-  propia con historial de eventos) es alcance nuevo de UX, no una
-  corrección, así que la propuesta concreta de reemplazo vive en
-  `MEJORAS_FUTURAS.md` — se anota aquí solo como debe técnica de "esto ya
-  no debería depender de diálogos nativos para su flujo principal".
-- **Prioridad**: **Baja** (como deuda de código; ver `MEJORAS_FUTURAS.md`
-  para la mejora de UX en sí).
-- **Evaluado 2026-07-21 (sesión de deuda técnica)**: se revisó si había,
-  además de la incomodidad general, algún caso concreto roto por depender
-  de `alert()`/`confirm()` para su flujo principal. Se encontró uno real
-  — ver ítem 16 (resuelto): el `alert()` de "no tienes Gemas" en
-  `pagarActivacionPortalCentral()` avisaba mientras la habilidad ya se
-  había aplicado gratis, porque el valor de retorno de esa función nunca
-  se comprobaba. No es un problema de que sea un diálogo nativo en sí
-  (un aviso propio con historial habría tenido el mismo hueco); la causa
-  real era la comprobación de retorno ausente, ya corregida moviendo la
-  validación a origen (`opcionesActivarHabilidad()`). No se encontró
-  ningún otro caso roto más allá de este.

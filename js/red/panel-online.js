@@ -8,6 +8,8 @@ import {
   rolRed, codigoSala, crearSala, cerrarSala, unirse, salirDeSala, personasEnSala,
   escucharSala, enlaceSala, limpiarCodigo, ultimoError, salaAnteriorDeEstaPestana, olvidarSalaAnterior, borrarErrorRed,
 } from './sala.js';
+import { avisar } from '../avisos.js';
+import { informarMesa } from '../mesa3d.js';
 
 const CLAVE_NOMBRE = 'invocadores.nombreOnline';
 let vista = 'inicio';     // 'inicio' | 'unirse' (sin sala); con sala manda el rol
@@ -148,9 +150,13 @@ async function invitar(codigo) {
   } catch { /* cancelado: se copia */ }
   try {
     await navigator.clipboard.writeText(`${texto} ${url}`);
-    alert('Enlace copiado. Pégalo en WhatsApp o donde quieras.');
+    avisar('Enlace copiado. Pégalo en WhatsApp o donde quieras.');
   } catch {
-    prompt('Copia este enlace y envíalo:', url);
+    const hoja = informarMesa('Copia este enlace y envíalo',
+      `<input class="m-hoja-enlace" type="text" readonly value="${esc(url)}" aria-label="Enlace de la sala">`);
+    const campo = hoja.querySelector('.m-hoja-enlace');
+    campo.addEventListener('focus', () => campo.select());
+    campo.focus();
   }
 }
 

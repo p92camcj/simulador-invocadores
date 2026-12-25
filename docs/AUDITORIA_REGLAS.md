@@ -445,7 +445,8 @@ mensajes y estrategia del autómata").** `finalizarPartida(motivo)`
    mano vacía): `window.invocacionesCompletadas` (nuevo, inicializado en
    `initGame()`/`resetJuego()`) se empuja en `js/actions.js`, justo donde
    ya se reparten las Gemas de la invocación recién completada.
-3. Sigue usando `alert()`/`confirm()` (como el resto de la app hoy, ver
+3. (Superado: desde 1.42.3 no quedan diálogos nativos.) Seguía usando
+   `alert()`/`confirm()` (como el resto de la app entonces, ver
    `DEUDA_TECNICA.md` ítem 10) para mostrar el recuento y el veredicto,
    antes de la pregunta de "¿jugar otra vez?" — sin pantalla de resultados
    dedicada, que queda fuera del alcance de este bloque (ver

@@ -4,6 +4,28 @@ Todas las versiones importantes del simulador de Invocadores.
 
 ---
 
+## [1.42.3.226] - 2026-12-25
+
+### Cambiado: ningún diálogo nativo en toda la app (deuda técnica, ítem 10)
+- Nuevo `js/avisos.js`: `mostrarAviso()` (antes en `mesa3d.js`), `avisar()`
+  y `conCanalAvisos()`. Se quita el parche de `window.alert` de
+  `initMesa3D()` y el de `conDecisor()` (`js/red/sala.js`), que ahora desvía
+  los avisos a la invitada con `conCanalAvisos()`.
+- `pagarActivacionPortalCentral()` ya no pregunta ni avisa: la pregunta la
+  hace antes `preguntarUsoAsterisco()` con callback. Si se la llama sin
+  decir cómo se paga, cobra la Gema de valor 1. Si no se puede pagar (no
+  debería pasar: ver ítem 16), `completarActivacion()` devuelve además un
+  `accionInvalida` y `actions.js` lo enseña.
+- Menú de inicio: descartar la partida guardada y borrar lo aprendido usan
+  `preguntarMesa()`; el enlace de la sala que no se puede copiar y las
+  instrucciones de instalación en iPhone, la nueva `informarMesa()`.
+  `pwa-install.js` pasa a cargarse como módulo.
+- El registro de lo ocurrido ya existía (historial de jugadas, 1.32.0) y no
+  se duplica.
+- Tests: nuevo `tests/avisos.mjs`, que falla si algún archivo de `js/` vuelve
+  a usar un diálogo nativo. El latido de `sala.js` ya no deja colgados en
+  Node `motor-adaptadores`, `bot-busqueda` y `aprendizaje`.
+
 ## [1.42.2.230] - 2026-11-21
 
 ### Corregido: la invitada no veía al Pícaro robar su Gema en la invocación

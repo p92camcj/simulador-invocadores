@@ -13,6 +13,8 @@
 // Botones (barra de la Mesa y del Escenario): 🎤 micro propio y 🔊 voces
 // de las demás. El micro empieza cerrado; las voces, abiertas.
 
+import { mostrarAviso } from '../avisos.js';
+
 let peer = null;                  // Peer de PeerJS de este dispositivo
 let micro = null;                 // MediaStream del micrófono (se pide la primera vez)
 let microAbierto = false;
@@ -115,7 +117,7 @@ export async function alternarMicro() {
         video: false,
       });
     } catch {
-      alert('No se ha podido usar el micrófono. Revisa el permiso del navegador para esta web.');
+      mostrarAviso('No se ha podido usar el micrófono. Revisa el permiso del navegador para esta web.');
       return;
     }
     microAbierto = true;

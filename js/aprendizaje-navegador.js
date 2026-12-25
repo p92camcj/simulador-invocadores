@@ -15,6 +15,8 @@ import {
 import { construirEstadoVisibleParaBot, establecerModeloPersonas } from './bot.js';
 import { estimarProbabilidadesPersonajes, valorMedioGemaNivel } from './bot-probabilidad.js';
 import { configPartida, invocacionDePartida } from './utils.js';
+import { avisar } from './avisos.js';
+import { preguntarMesa } from './mesa3d.js';
 
 const CLAVE = 'invocadores.aprendizaje';
 let almacen = crearAlmacenVacio();
@@ -132,11 +134,16 @@ function pintarPanel() {
 function conectarPanel() {
   document.getElementById('btnAprendizajeDescargar')?.addEventListener('click', descargar);
   document.getElementById('btnAprendizajeBorrar')?.addEventListener('click', () => {
-    if (!confirm('¿Borrar todo lo que las autómatas han aprendido en este dispositivo?')) return;
-    almacen = crearAlmacenVacio();
-    guardar();
-    aplicarModelo();
-    pintarPanel();
+    preguntarMesa('¿Borrar todo lo que las autómatas han aprendido en este dispositivo?', [
+      { val: 'borrar', lbl: '🗑️ Borrar lo aprendido' },
+      { val: 'no', lbl: 'Conservarlo' },
+    ], val => {
+      if (val !== 'borrar') return;
+      almacen = crearAlmacenVacio();
+      guardar();
+      aplicarModelo();
+      pintarPanel();
+    });
   });
   const archivo = document.getElementById('fileAprendizaje');
   document.getElementById('btnAprendizajeImportar')?.addEventListener('click', () => archivo?.click());
@@ -149,8 +156,8 @@ function conectarPanel() {
       anadirEjemplos(almacen, importado.ejemplos);
       almacen.partidas += importado.partidas;
       reajustar();
-      alert(`Importadas ${importado.ejemplos.length} jugadas.`);
-    }).catch(() => alert('Ese archivo no es un registro de aprendizaje válido.'))
+      avisar(`Importadas ${importado.ejemplos.length} jugadas.`);
+    }).catch(() => avisar('Ese archivo no es un registro de aprendizaje válido.'))
       .finally(() => { archivo.value = ''; });
   });
 }

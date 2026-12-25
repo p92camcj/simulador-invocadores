@@ -348,7 +348,7 @@ in `nextTurn()`.
   rules HERE, not in `actions.js`.
 - **`js/actions.js`** — UI adapter for the turn (since 1.26.4 it holds no
   rules: it calls `js/motor/acciones.js` and turns the returned events into
-  `alert()`, `render()` and espectáculo scenes). Wires up the UI controls: card selection, playing a
+  `avisar()`, `render()` and espectáculo scenes). Wires up the UI controls: card selection, playing a
   card onto a Portal (Fase A only — the one exception is Centinela's
   passive auto-hide effect, see below, which fires right here as a direct
   side effect of `stack.push(...)`, not as an ability), the "Activar
@@ -366,7 +366,7 @@ in `nextTurn()`.
   `ui.avisar()`. Also holds the Centinela helpers, the Maestro helpers and
   `aplicarEleccionClarividente`. Change ability rules HERE; `abilities.js`
   is now only the web adapter (`uiNavegador` → `picker()`/`pickerPortal()`/
-  `alert()`), with `applyAbility()`'s signature kept for `actions.js` and
+  `avisar()`), with `applyAbility()`'s signature kept for `actions.js` and
   `bot.js`. Everything below about the `case`s still describes the rules,
   now in this file.
 - **`js/abilities.js`** — `applyAbility(name, ownerIdx, stack, players, neutrals, levelIdx, need)`,
@@ -425,7 +425,7 @@ in `nextTurn()`.
   `anunciarCartaJugada()` in `actions.js`, `envolverHabilidad()` wrapping
   the Fase-B `onComplete` in both `actions.js` and `bot.js` (snapshots the
   public table before/after and diffs it), `anunciarInvocacion()` replacing
-  the invocation `alert()`. While scenes are playing, `ejecutarFinDeTurno()` defers
+  the plain-text invocation notice. While scenes are playing, `ejecutarFinDeTurno()` defers
   the turn advance (`hayEspectaculoEnCurso()`/`cuandoTermineEspectaculo()`,
   guard `window.avanceTurnoPendiente`). Same hidden-info rule as
   `render.js`: a card's face is only shown if it is public on the table.
@@ -513,9 +513,9 @@ in `nextTurn()`.
   `render()` (calls `renderMesa3D()`), `picker()` (delegates to
   `pickerMesa()`, a bottom sheet), `nextTurn()` (`anunciarTurnoMesa()`:
   hand-off curtain with several humans) and
-  `resetJuego()` (`salirDeMesa()`); during a game it also turns `alert()`
-  into non-blocking toasts, the asterisk-Gem `confirm()` into a sheet
-  (`preguntarMesa()`) and shows the end-of-game scoreboard
+  `resetJuego()` (`salirDeMesa()`); it also provides the question and
+  info sheets (`preguntarMesa()`, `informarMesa()`, also used in the setup
+  screen) and shows the end-of-game scoreboard
   (`mostrarFinMesa()`, called from `finalizarPartida()`). Board changes
   fire visual effects (`lanzarEfectos()`), presentation only. What each seat shows comes from the pure
   `construirVistaMesa()` (`js/vista-mesa.js`, tests in
@@ -523,6 +523,11 @@ in `nextTurn()`.
   so hidden names never reach the DOM. Seat rule: the active human sits at
   the bottom; during a bot's turn the last human stays there; a lone human
   sees her own owner-visible card all the time.
+- **`js/avisos.js`** — (1.42.3) non-blocking toasts: `mostrarAviso()` (this
+  device) and `avisar()` (whoever is deciding, maybe an online guest).
+  **Never use native `alert()`/`confirm()`/`prompt()`**: `tests/avisos.mjs`
+  fails if any file in `js/` does. Questions that decide something are
+  sheets with a callback.
 - **`js/partida-guardada.js`** — (1.31.0) leave and resume a game. At the
   start of every turn `nextTurn()` saves `serializarPartida()` to
   `localStorage['invocadores.partidaGuardada']`; "Salir al menú de
@@ -559,7 +564,7 @@ in `nextTurn()`.
   them through the same functions inside `conDecisor(asiento, ...)`.
   `picker()`/`pickerPortal()` (`render.js`) and `preguntarJugadora()` route
   a question to the device of whoever must answer (`decisorRemoto()`), and
-  `alert()` inside `conDecisor` goes to that guest. Players on other
+  `avisar()` inside `conDecisor` goes to that guest. Players on other
   devices carry `idRed`; `asientoLocal()` pins each device's own seat and
   `construirVistaMesa(..., { pantallaPrivada })` shows her hand all the
   time (no hand-off curtain online). Since 1.38.10 guests keep their id in
@@ -676,6 +681,7 @@ node tests/modos.mjs
 node tests/red.mjs
 node tests/bot-cooperacion.mjs
 node tests/perfiles.mjs
+node tests/avisos.mjs
 ```
 
 ```bash

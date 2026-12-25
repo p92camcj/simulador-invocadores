@@ -17,10 +17,10 @@
 // - picker() (render.js) delega en pickerMesa(): hoja inferior con botones
 //   grandes.
 // - nextTurn() (game.js) llama a anunciarTurnoMesa().
-// Además, durante la partida alert() se muestra como aviso flotante que no
-// bloquea.
+// Los avisos flotantes que no bloquean están en js/avisos.js.
 
 import { cardImages, CARTA_OCULTA_IMG, escapeHtml, iconos, MODOS_JUEGO, modoDe, datosInvocacion } from './utils.js';
+import { mostrarAviso } from './avisos.js';
 import { rutaFigura, rutaCriatura, espectaculoActivo, fijarEspectaculo } from './espectaculo.js';
 import { deslizadorVelocidadHtml, conectarDeslizadores } from './velocidad.js';
 import { escenarioActivo, fijarEscenario, fijarVista, vistaActual, nombreVista, VISTAS, sonido3dActivo, fijarSonido3D, tablero, cargarTablero, reiniciarEscenario } from './escenas3d.js';
@@ -87,13 +87,6 @@ let invocacionesVistas = null;
 export function initMesa3D() {
   // Preferencia de la antigua vista clásica (retirada en 1.32.3).
   try { localStorage.removeItem('invocadores.vista'); } catch { /* nada */ }
-
-  // alert() → aviso flotante mientras se juega en la mesa.
-  const alertOriginal = window.alert.bind(window);
-  window.alert = msg => {
-    if (document.body.classList.contains('mesa-en-partida')) mostrarAviso(String(msg));
-    else alertOriginal(msg);
-  };
 
   prepararPantallaInicio();
   // Chat de voz online: los botones 🎤 / 🔊 cambian de aspecto.
@@ -1016,13 +1009,18 @@ export function pickerMesa(titulo, opciones, cb, onCancel) {
   }
 }
 
-/** Pregunta con botones grandes y sin "Cancelar" (sustituye a confirm()). */
+/** Pregunta con botones grandes y sin "Cancelar": la respuesta llega a `responder`. También vale en el menú de inicio. */
 export function preguntarMesa(titulo, opciones, responder) {
   abrirHoja({ tipo: 'picker', titulo, botones: opciones, alElegir: responder, cancelable: false });
 }
 
+/** Hoja de información con botón "Cerrar". `cuerpo` es HTML: escapar antes lo que no sea fijo. Devuelve la hoja. */
+export function informarMesa(titulo, cuerpo) {
+  return abrirHoja({ tipo: 'info', titulo, cuerpo });
+}
+
 /**
- * Marcador final de la mesa (sustituye al confirm() de finalizarPartida):
+ * Marcador final de la mesa (lo pide finalizarPartida):
  * podio con la ganadora, recuento de Gemas y desempate, confeti, y los
  * botones "Jugar otra vez" y "Ver la mesa".
  */
@@ -1292,31 +1290,8 @@ function activarDesde(origen) {
 
 // ---------- Avisos y cambio de turno ----------
 
-/** Aviso flotante que no bloquea (sustituye a alert() en la mesa). */
-export function mostrarAviso(texto, { duracion } = {}) {
-  let pila = document.querySelector('.m-avisos');
-  if (!pila) {
-    pila = document.createElement('div');
-    pila.className = 'm-avisos';
-    pila.setAttribute('role', 'status');
-    pila.setAttribute('aria-live', 'polite');
-    document.body.appendChild(pila);
-  }
-  const el = document.createElement('div');
-  el.className = 'm-aviso';
-  el.textContent = texto;
-  pila.appendChild(el);
-  while (pila.children.length > 3) pila.firstElementChild.remove();
-  const quitar = () => {
-    el.classList.add('saliendo');
-    setTimeout(() => el.remove(), 300);
-  };
-  el.addEventListener('click', quitar);
-  setTimeout(quitar, duracion ?? Math.min(7000, 2500 + texto.length * 35));
-}
-
 /**
- * Cambio de turno en la mesa (sustituye al alert() de nextTurn). Con varias
+ * Cambio de turno en la mesa (lo pide nextTurn). Con varias
  * humanas compartiendo el móvil sale un telón para pasarlo sin enseñar la
  * mano; contra autómatas, solo un rótulo.
  */
