@@ -1,6 +1,6 @@
 # Reglamento — Invocadores
 
-> **Última actualización:** 2026-11-13 08:41 (Europe/Madrid)
+> **Última actualización:** 2026-12-25 02:18 (Europe/Madrid)
 >
 > Este documento es la **fuente de verdad** del reglamento del juego de mesa
 > «Invocadores», transcrito y organizado a partir del PDF de reglas más
@@ -523,6 +523,12 @@ comparte la victoria.
 - Al final de la partida, se suman las Gemas mágicas conseguidas por ambos
   integrantes de cada equipo. Gana el equipo cuya suma total de Gemas sea
   superior a la del equipo contrario.
+
+> **Nota de interpretación (simulador, 2026-12-25; pendiente de confirmar con el
+> autor):** el reglamento no dice cómo se desempata por equipos. El simulador
+> aplica la cadena de desempate habitual a las Gemas reunidas de cada equipo;
+> una invocación en la que participan los dos integrantes cuenta una sola vez.
+> Esta variante no se ofrece en el Modo experto.
 
 ### Expansión: el Entusiasta
 

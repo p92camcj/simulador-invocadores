@@ -1,5 +1,5 @@
 // setup.js
-import { $, MODOS_JUEGO } from './utils.js';
+import { $, MODOS_JUEGO, EQUIPOS, admiteEquipos } from './utils.js';
 import { initGame, mostrarTablero, retomarPartida } from './game.js';
 import { nombresDisponiblesParaBots } from './bot.js';
 import { leerPartidaGuardada, borrarPartidaGuardada, describirPartidaGuardada } from './partida-guardada.js';
@@ -52,6 +52,7 @@ function guardarMenu() {
     localStorage.setItem(CLAVE_MENU, JSON.stringify({
       n: parseInt($('#numPlayers').value, 10),
       asientos,
+      equipos: !!$('#chkEquipos')?.checked,
       ...leerModoElegido(),
     }));
   } catch { /* sin almacenamiento: no pasa nada */ }
@@ -81,12 +82,51 @@ export function normalizarAsientos(previos = []) {
   return lista;
 }
 
+// ---------- Variante 2 contra 2 ----------
+// Las parejas se sientan alternas (REGLAMENTO.md): asientos 1 y 3 contra 2 y
+// 4. Elegir otra pareja mueve a esa jugadora al asiento 3, así el turno sigue
+// el orden de la lista y nunca juegan seguidas dos del mismo equipo.
+
+/** ¿Está marcada la variante y se puede jugar con lo elegido en el menú? */
+function conEquipos() {
+  return !!$('#chkEquipos')?.checked && admiteEquipos(parseInt($('#numPlayers').value, 10), $('#selModo')?.value);
+}
+
+/** Copia de los asientos con la jugadora `k` (1-3) como pareja de la primera. */
+export function sentarPareja(lista, k) {
+  const copia = [...lista];
+  [copia[2], copia[k]] = [copia[k], copia[2]];
+  return copia;
+}
+
+/** Muestra la casilla solo si se puede usar, y la pareja si está marcada. */
+function pintarEquipos() {
+  const n = parseInt($('#numPlayers').value, 10);
+  $('#lblEquipos')?.classList.toggle('hidden', !admiteEquipos(n, $('#selModo')?.value));
+  const activa = conEquipos();
+  $('#bloqueEquipos')?.classList.toggle('hidden', !activa);
+  if (!activa) return;
+  const nombre = i => (asientos[i].tipo === 'auto' ? `🤖 ${asientos[i].nombreBot}` : asientos[i].nombre.trim() || `Jugadora ${i + 1}`);
+  $('#txtPareja').textContent = `Pareja de ${nombre(0)}:`;
+  const sel = $('#selPareja');
+  sel.textContent = '';
+  [1, 2, 3].forEach(i => {
+    const op = document.createElement('option');
+    op.value = String(i);
+    op.textContent = nombre(i);
+    op.selected = i === 2;
+    sel.appendChild(op);
+  });
+  $('#notaEquiposBots').classList.toggle('hidden', !asientos.slice(0, n).some(a => a.tipo === 'auto'));
+}
+
 /** Pinta una fila por jugadora con su interruptor persona/autómata. */
 function pintarAsientos() {
   const n = parseInt($('#numPlayers').value, 10);
   const lista = $('#listaJugadores');
   if (!lista || Number.isNaN(n)) return;
   lista.textContent = '';
+  const porEquipos = conEquipos();
   for (let i = 0; i < n; i++) {
     const a = asientos[i];
     const fila = document.createElement('div');
@@ -118,6 +158,13 @@ function pintarAsientos() {
       tipo.appendChild(b);
     });
     cabecera.append(num, tipo);
+    if (porEquipos) {
+      const eq = document.createElement('span');
+      eq.className = 'fila-equipo';
+      eq.textContent = `${EQUIPOS[i % 2].icono} ${EQUIPOS[i % 2].nombre.replace('Equipo ', '')}`;
+      eq.title = EQUIPOS[i % 2].nombre;
+      cabecera.appendChild(eq);
+    }
     fila.appendChild(cabecera);
 
     if (a.tipo === 'humano') {
@@ -127,7 +174,7 @@ function pintarAsientos() {
       input.placeholder = `Nombre de la jugadora ${i + 1}`;
       input.value = a.nombre;
       input.setAttribute('aria-label', `Nombre de la jugadora ${i + 1}`);
-      input.addEventListener('input', () => { a.nombre = input.value; guardarMenu(); });
+      input.addEventListener('input', () => { a.nombre = input.value; guardarMenu(); pintarEquipos(); });
       fila.appendChild(input);
     } else {
       const nombre = document.createElement('div');
@@ -149,6 +196,7 @@ function pintarAsientos() {
   }
   const hayBots = asientos.slice(0, n).some(a => a.tipo === 'auto');
   $('#lblRitmoBots')?.classList.toggle('hidden', !hayBots);
+  pintarEquipos();
 }
 
 // ---------- Modo de juego ----------
@@ -192,6 +240,7 @@ function ajustarOpcionesModo() {
 /** Restaura en el menú el modo guardado (si sigue siendo válido). */
 function restaurarModo(guardado) {
   if (!guardado) return;
+  if ($('#chkEquipos')) $('#chkEquipos').checked = !!guardado.equipos;
   const sel = $('#selModo');
   if (sel && MODOS_JUEGO[guardado.modo]) sel.value = guardado.modo;
   const selSet = $('#selInvocationSet');
@@ -251,11 +300,17 @@ export function initSetup() {
     pintarAsientos();
   };
   const selModo = $('#selModo');
-  if (selModo) selModo.onchange = () => { ajustarOpcionesModo(); guardarMenu(); };
+  if (selModo) selModo.onchange = () => { ajustarOpcionesModo(); guardarMenu(); pintarAsientos(); };
   ['#selInvocationSet', '#chkMadain', '#chkEntusiasta'].forEach(sel => {
     const el = $(sel);
     if (el) el.onchange = guardarMenu;
   });
+  $('#chkEquipos').onchange = () => { guardarMenu(); pintarAsientos(); };
+  $('#selPareja').onchange = e => {
+    asientos = sentarPareja(asientos, parseInt(e.target.value, 10));
+    guardarMenu();
+    pintarAsientos();
+  };
   pintarAsientos();
 
   $('#btnStart').onclick = e => {
@@ -273,6 +328,7 @@ export function initSetup() {
       alert(errorSala);
       return;
     }
+    if (conEquipos()) jugadoras.forEach((j, i) => { j.equipo = i % 2; });
     window.players = jugadoras;
     window.neutrals = [];
     const eleccion = leerModoElegido();

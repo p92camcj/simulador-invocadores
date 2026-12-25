@@ -378,19 +378,18 @@ de Gemas. Pendiente: que la heurística Difícil tenga en cuenta al
 Entusiasta y a la autómata central (la Experta ya los ve porque simula con
 el motor real).
 
-### Variante 2 contra 2
+### ~~Variante 2 contra 2~~ (resuelto 1.43.0, 2026-12-25)
 
-Falta la variante de equipos 2vs2 descrita en el reglamento. Más pequeña
-de lo que parece (tamaño S–M, ver `docs/AUDITORIA_REGLAS.md` sección 1.4):
-el reglamento no cambia el orden de turnos (lo resuelve la disposición
-física en la mesa), así que solo hace falta etiquetar jugadoras por
-equipo en la configuración y sumar Gemas por equipo en el marcador final.
-**Actualización 2026-07-21**: el marcador final individual ya existe
-(`calcularResultadoFinal()`, `js/utils.js`, ver el bloque anterior) — esta
-variante sigue bloqueada, pero ahora específicamente porque esa función
-suma y desempata por JUGADORA, no por equipo; haría falta una variante
-(o un parámetro de agrupación) que sume `sumaGemas()` por equipo antes de
-aplicar la misma cadena de desempate, no partir de cero.
+Se elige en el menú de inicio con 4 jugadoras; `calcularResultadoFinal()`
+suma y desempata por equipo. Pendiente:
+
+- Que las autómatas tengan en cuenta a su pareja: hoy todas sus heurísticas
+  tratan a las demás jugadoras como rivales (`js/bot.js`,
+  `js/bot-estrategia.js`, `js/bot-busqueda.js`).
+- En una sala online, elegir la pareja por nombre: las invitadas se sientan
+  por orden de llegada, así que la pareja de la mesa es la segunda en entrar.
+- Decidir con el autor si se juega por equipos en el Modo Experto (cómo compite
+  una autómata central sola contra la suma de una pareja).
 
 ---
 

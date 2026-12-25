@@ -1,6 +1,6 @@
 # Auditoría de reglas — reglamento vs. código real
 
-> **Última actualización:** 2026-07-21 18:59 (Europe/Madrid)
+> **Última actualización:** 2026-12-25 02:18 (Europe/Madrid)
 >
 > Informe de auditoría, no una tarea de código. Cruza
 > [`docs/reglamento/REGLAMENTO.md`](reglamento/REGLAMENTO.md) contra el
@@ -117,6 +117,10 @@ justamente para esto).
   turno) y una cuarta invocación con reglas propias.
 
 ### 1.4 Variante 2 contra 2
+
+> **Implementada en 1.43.0 (2026-12-25)**: `player.equipo`, parejas alternas en
+> `js/setup.js` y parámetro `equipos` en `calcularResultadoFinal()`. Lo que
+> sigue es el análisis original.
 
 Más pequeña de lo que parece a primera vista tras leer el texto con
 detalle: "Las reglas básicas del juego no cambian. Los Portales siguen
@@ -451,9 +455,8 @@ mensajes y estrategia del autómata").** `finalizarPartida(motivo)`
    dedicada, que queda fuera del alcance de este bloque (ver
    `MEJORAS_FUTURAS.md`).
 
-La variante 2vs2 (sección 1.4) sigue bloqueada: necesita sumar Gemas por
-EQUIPO, no por jugadora individual — `calcularResultadoFinal()` no
-contempla equipos, eso queda para cuando se aborde esa variante.
+La variante 2 contra 2 (sección 1.4) usa la misma función desde la 1.43.0,
+con el parámetro `equipos`, que suma por equipo antes de desempatar.
 
 ---
 
@@ -501,7 +504,7 @@ la sección 1.
 | Introductorio: variante completa de preparación de mazo | ❌ Pendiente | Media |
 | Modo Avanzado | ❌ Pendiente | Media |
 | Modo Experto (autómata + invocación Asterisco) | ❌ Pendiente | Baja (mayor esfuerzo, menor demanda probable) |
-| Variante 2 contra 2 | ❌ Pendiente (bloqueada por suma por equipo, no por marcador) | Media |
+| Variante 2 contra 2 | ✅ Implementado (1.43.0, 2026-12-25) | — |
 | Marcador final y desempate | ✅ Implementado (2026-07-21) | — |
 | Jugar carta: 3 métodos coexistentes (clic/drag&drop/panel) | ✅ Implementado | — |
 | Grid único interactivo con visibilidad real | ✅ Implementado | — |

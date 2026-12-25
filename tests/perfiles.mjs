@@ -40,6 +40,16 @@ test('Experto: la autómata central queda marcada y no entra en el ranking', () 
   assert.ok(calcularRanking([r]).every(e => e.nombre !== r.jugadoras[0].nombre));
 });
 
+test('2 contra 2: una fila por jugadora, y ganan las dos del equipo', () => {
+  const cuatro = [...players, { name: 'Eva', tipo: 'humano', gems: gemas(1) }];
+  const r = reg('p2', calcularResultadoFinal(cuatro, ['C'], [0, 1, 0, 1]), { jugadoras: cuatro.map(p => ({ nombre: p.name, tipo: p.tipo })) });
+  assert.deepEqual(r.jugadoras.map(j => [j.nombre, j.tipo, j.gemas, j.puesto, j.gana, j.equipo]), [
+    ['Ana', 'humano', 5, 1, true, 0], ['Julio', 'humano', 8, 1, true, 0],
+    ['Robo', 'auto', 1, 2, false, 1], ['Eva', 'humano', 1, 2, false, 1],
+  ]);
+  assert.equal(calcularRanking([r]).find(e => e.nombre === 'Ana').victorias, 1);
+});
+
 test('sin id o sin resultado no hay registro', () => {
   assert.equal(crearRegistroPartida({ id: null, resultado: calcularResultadoFinal(players, ['C']) }), null);
   assert.equal(crearRegistroPartida({ id: 'x', resultado: null }), null);

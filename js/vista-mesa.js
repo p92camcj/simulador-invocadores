@@ -149,6 +149,7 @@ export function construirVistaMesa(partida, { asientoPropio, pantallaPrivada = f
       idx,
       nombre: p.name,
       automata: p.tipo === 'auto',
+      equipo: p.equipo ?? null,   // variante 2 contra 2 (EQUIPOS en utils.js)
       activa: idx === turn,
       clarividente: !!p.hasClariActivo,
       gemas: gemasVista(p.gems, comoDuena, terminada),

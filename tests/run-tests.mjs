@@ -19,7 +19,7 @@ import {
   contarGemasUnitarias, puedePagarActivacionCentral, pagarActivacionPortalCentral,
   apilarEnPortal, transformacionesDisponiblesMetamorfo,
   jugadoraProtegidaPorCentinela, estaProtegidoParaActivar,
-  opcionesActivarHabilidad, generarVis, calcularResultadoFinal,
+  opcionesActivarHabilidad, generarVis, calcularResultadoFinal, equiposDePartida, admiteEquipos,
   aplicarBonusPasivosInvocacion,
 } from '../js/utils.js';
 import {
@@ -418,6 +418,58 @@ test('calcularResultadoFinal: empate compartido si persiste tras agotar todas la
   const r = calcularResultadoFinal(players, ['C']);
   assert.deepEqual(r.ganadores.map(g => g.nombre).sort(), ['Ana', 'Bob']);
   assert.equal(r.motivoDesempate, 'empate total');
+});
+
+console.log('Variante 2 contra 2: marcador por equipos (utils.js)');
+
+// Asientos alternos: Ana y Cris (equipo 0) contra Bob y Dani (equipo 1).
+const mesa2c2 = (ana, bob, cris, dani) => [['Ana', ana], ['Bob', bob], ['Cris', cris], ['Dani', dani]]
+  .map(([name, gems], i) => ({ name, equipo: i % 2, gems: gems.map(([valor, nivel]) => ({ valor, nivel })) }));
+const final2c2 = (players, hechas) => calcularResultadoFinal(players, hechas, equiposDePartida(players));
+
+test('2 contra 2: suma las Gemas de cada pareja, aunque la mejor jugadora sea del otro equipo', () => {
+  const players = mesa2c2([[4, 'C']], [[7, 'C']], [[5, 'C'], [1, 'unitaria']], [[1, 'unitaria']]);
+  const r = final2c2(players, ['C']);
+  assert.deepEqual(r.stats.map(s => [s.idx, s.nombre, s.total]), [[0, 'Equipo Azul', 10], [1, 'Equipo Naranja', 8]]);
+  assert.deepEqual(r.ganadores.map(g => g.idx), [0]);
+  assert.equal(r.motivoDesempate, null);
+  assert.deepEqual(r.stats[0].miembros, [{ idx: 0, nombre: 'Ana', total: 4 }, { idx: 2, nombre: 'Cris', total: 6 }]);
+  // Sin el parámetro de equipos, el marcador sigue siendo individual.
+  assert.equal(calcularResultadoFinal(players, ['C']).ganadores[0].nombre, 'Bob');
+});
+
+test('2 contra 2: a igual suma gana el equipo con más invocaciones distintas (la misma en las dos cuenta una vez)', () => {
+  // Azul: C y C (1 distinta). Naranja: C y B (2 distintas). Ambos suman 9.
+  const r = final2c2(mesa2c2([[4, 'C']], [[3, 'C']], [[5, 'C']], [[6, 'B']]), ['C', 'B']);
+  assert.deepEqual(r.ganadores.map(g => g.idx), [1]);
+  assert.equal(r.motivoDesempate, 'número de invocaciones distintas');
+});
+
+test('2 contra 2: después decide la mejor Gema del equipo en la última invocación, y luego en las anteriores', () => {
+  // Mismo total (12) y mismas invocaciones; en B, el Naranja tiene un 8.
+  const ultima = final2c2(mesa2c2([[5, 'C']], [[8, 'B']], [[7, 'B']], [[4, 'C']]), ['C', 'B']);
+  assert.deepEqual(ultima.ganadores.map(g => g.idx), [1]);
+  assert.equal(ultima.motivoDesempate, 'Gema de mayor valor en la invocación B');
+  // Empatan en B (7); en C decide el 5 de Ana frente a 3 (+2 unitarias).
+  const anterior = final2c2(mesa2c2([[5, 'C']], [[7, 'B']], [[7, 'B']], [[3, 'C'], [1, 'unitaria'], [1, 'unitaria']]), ['C', 'B']);
+  assert.deepEqual(anterior.ganadores.map(g => g.idx), [0]);
+  assert.equal(anterior.motivoDesempate, 'Gema de mayor valor en la invocación C');
+});
+
+test('2 contra 2: empate total, victoria compartida; sin invocaciones no gana ningún equipo', () => {
+  const players = mesa2c2([[4, 'C']], [[4, 'C']], [[1, 'unitaria']], [[1, 'unitaria']]);
+  const r = final2c2(players, ['C']);
+  assert.equal(r.ganadores.length, 2);
+  assert.equal(r.motivoDesempate, 'empate total');
+  assert.deepEqual(final2c2(players, []).ganadores, []);
+});
+
+test('2 contra 2: solo con 4 jugadoras y sin autómata central; sin equipo asignado no hay equipos', () => {
+  assert.equal(admiteEquipos(4, 'normal'), true);
+  assert.equal(admiteEquipos(3, 'normal'), false);
+  assert.equal(admiteEquipos(4, 'experto'), false);
+  assert.equal(equiposDePartida([{ name: 'Ana', gems: [] }]), null);
+  assert.deepEqual(equiposDePartida(mesa2c2([], [], [], [])), [0, 1, 0, 1]);
 });
 
 console.log('Uso estratégico de habilidades activas — 4.1 Cronomante (bot.js) — Bloque 4');

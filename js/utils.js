@@ -645,6 +645,24 @@ export function aplicarEntusiastas(players, neutrals) {
   return efectos;
 }
 
+// ---------- Variante por equipos (2 contra 2) ----------
+
+/** Los dos equipos de la variante 2 contra 2; `player.equipo` es su índice. */
+export const EQUIPOS = [
+  { nombre: 'Equipo Azul', icono: '🔵' },
+  { nombre: 'Equipo Naranja', icono: '🟠' },
+];
+
+/** ¿Se puede jugar por equipos? Con 4 jugadoras y sin autómata central (Experto). */
+export function admiteEquipos(numJugadoras, modo) {
+  return numJugadoras === 4 && !MODOS_JUEGO[modo]?.automata;
+}
+
+/** Equipo de cada asiento ([0, 1, 0, 1]), o null si no se juega por equipos. */
+export function equiposDePartida(players) {
+  return players.length && players.every(p => EQUIPOS[p.equipo]) ? players.map(p => p.equipo) : null;
+}
+
 /**
  * Clasificación final de la partida (REGLAMENTO.md, "Final de la
  * partida"): mayor suma total de Gemas gana; en caso de empate, quien haya
@@ -671,26 +689,45 @@ export function aplicarEntusiastas(players, neutrals) {
  * finalmente desempató (o "empate total" si ninguno lo consiguió).
  * Sin ninguna invocación completada, `ganadores` viene vacío y
  * `objetivoCumplido` es `false` (nadie gana: no se cumplió el objetivo).
+ *
+ * `equipos` (opcional, variante 2 contra 2): equipo de cada asiento, ver
+ * `equiposDePartida()`. Se juntan las Gemas de cada equipo y se aplica la
+ * misma cadena de desempate: `stats` y `ganadores` son entonces equipos
+ * (`idx` = índice en EQUIPOS) con `miembros: [{ idx, nombre, total }]`. Una
+ * invocación en la que cobran las dos cuenta una sola vez para el equipo.
  */
-export function calcularResultadoFinal(players, invocacionesCompletadas = []) {
+export function calcularResultadoFinal(players, invocacionesCompletadas = [], equipos = null) {
   const nivelesDesdeElMasReciente = [...invocacionesCompletadas].reverse();
 
-  const stats = players.map((p, idx) => {
+  const participantes = equipos
+    ? [...new Set(equipos)].map(equipo => {
+      const miembros = players.map((p, idx) => ({ idx, p })).filter(({ idx }) => equipos[idx] === equipo);
+      return {
+        idx: equipo,
+        name: EQUIPOS[equipo].nombre,
+        gems: miembros.flatMap(({ p }) => p.gems),
+        miembros: miembros.map(({ idx, p }) => ({ idx, nombre: p.name, total: sumaGemas(p.gems) })),
+      };
+    })
+    : players.map((p, idx) => ({ idx, name: p.name, gems: p.gems }));
+
+  const stats = participantes.map(p => {
     const gemasPorNivelReal = {};
     p.gems.forEach(g => {
       if (!NIVELES_CON_GEMAS.includes(g.nivel)) return;
       gemasPorNivelReal[g.nivel] = Math.max(gemasPorNivelReal[g.nivel] || 0, g.valor || 0);
     });
     return {
-      idx,
+      idx: p.idx,
       nombre: p.name,
       total: sumaGemas(p.gems),
       numInvocaciones: Object.keys(gemasPorNivelReal).length,
       gemasPorNivelReal,
+      ...(p.miembros ? { miembros: p.miembros } : {}),
     };
   });
 
-  // Compara dos jugadoras aplicando la cadena de desempate completa.
+  // Compara dos jugadoras (o equipos) aplicando la cadena de desempate completa.
   // `cmp < 0` si `a` va por delante de `b`. Devuelve también el CRITERIO
   // que decidió la comparación (o "empate total" si ninguno lo hizo), para
   // poder anunciarlo en el resultado final.

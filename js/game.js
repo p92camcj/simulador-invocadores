@@ -2,7 +2,7 @@
 import { aprenderAlTerminarPartida } from './aprendizaje-navegador.js';
 import {
   draw, prepararMazo, calcularResultadoFinal, MODOS_JUEGO, modoDe, crearAutomataCentral,
-  jugadorasConMenosPuntos, convieneIntercambioAutomata, resultadoFinalExperto, sumaGemas, configPartida,
+  equiposDePartida, jugadorasConMenosPuntos, convieneIntercambioAutomata, resultadoFinalExperto, sumaGemas, configPartida,
 } from './utils.js';
 import { render } from './render.js';
 import { jugarTurnoAutomataPasoAPaso } from './bot.js';
@@ -125,7 +125,7 @@ export function finalizarPartida(motivo) {
   render(window.players, window.neutrals, window.levelIdx);
   const partida = estado.partida;
   if (!partida.automataCentral) {
-    const resultado = calcularResultadoFinal(window.players, window.invocacionesCompletadas || []);
+    const resultado = calcularResultadoFinal(window.players, window.invocacionesCompletadas || [], equiposDePartida(window.players));
     mostrarFinMesa({ motivo, resultado }, () => resetJuego());
     return;
   }

@@ -58,6 +58,15 @@
 
       <h3>Jugadoras</h3>
       <p class="nota-setup">Elige para cada asiento si juega una persona (escribe su nombre) o una autómata (elige su nivel).</p>
+      <label id="lblEquipos" class="check-espectaculo hidden"><input id="chkEquipos" type="checkbox" />
+        <span>Variante <b>2 contra 2</b>: al final se suman las Gemas de cada pareja y gana el equipo con más</span></label>
+      <div id="bloqueEquipos" class="hidden">
+        <label><span id="txtPareja"></span>
+          <select id="selPareja"></select>
+        </label>
+        <p class="nota-setup">Las parejas se sientan alternas: al cambiar de pareja, las jugadoras cambian de asiento. En una sala online, quienes se unen se sientan por orden de llegada.</p>
+        <p id="notaEquiposBots" class="nota-setup hidden">Las autómatas aún no juegan en equipo: compiten también contra su pareja.</p>
+      </div>
       <div id="listaJugadores" class="lista-jugadores"></div>
 
       <label id="lblRitmoBots" class="hidden">Ritmo de las autómatas:

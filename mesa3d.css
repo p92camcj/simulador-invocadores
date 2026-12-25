@@ -76,6 +76,7 @@ body.vista-mesa .tipo-jugador { padding: 3px; border-radius: 12px; background: r
 body.vista-mesa .tipo-jugador button { min-height: 38px; border: 0; border-radius: 10px; font-size: .92rem; font-weight: 700;
   color: #b8acd9; background: transparent; transition: background .2s, color .2s; }
 body.vista-mesa .tipo-jugador button.activo { color: #fff; background: linear-gradient(180deg, #7b5cff, #4b2fc4); box-shadow: 0 2px 0 #2d1a80; }
+body.vista-mesa .fila-equipo { flex: none; width: 52px; font-size: .75rem; font-weight: 700; line-height: 1.3; text-align: center; color: #e6dcff; }
 body.vista-mesa .nombre-bot { font-weight: 800; color: #f4d27a; padding: 0 4px; }
 body.vista-mesa .error-msg { color: #ff8a8a; font-size: .85rem; margin-top: 6px; }
 
@@ -586,6 +587,7 @@ body.vista-mesa.mesa-en-partida #mesa3d { display: flex; }
 @keyframes m-fin-fila { from { opacity: 0; transform: translateX(-30px); } }
 .m-fin-pos { width: 28px; font-weight: 900; color: #b8acd9; }
 .m-fin-nombre { flex: 1; text-align: left; font-weight: 700; }
+.m-fin-miembros { display: block; font-size: .8rem; font-weight: 500; color: #c9bfe8; }
 .m-fin-gemas { font-weight: 900; color: #ffe08b; }
 .m-fin .m-btn { width: 100%; border: 0; cursor: pointer; }
 .m-fin-ver { margin-top: 10px; width: 100%; min-height: 44px; border: 0; border-radius: 14px; background: transparent; color: #c9bfe8;
