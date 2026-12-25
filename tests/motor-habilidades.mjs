@@ -195,6 +195,135 @@ test('Metamorfo sin Gemas de 1 avisa y no cobra', () => {
   assert.equal(r.aplicada, 0);
 });
 
+test('Ocultista: poner bocabajo a un Metamorfo transformado le quita la ficha', () => {
+  const p = partidaBase();
+  const metamorfo = enPortal('Metamorfo', { aspecto: 'Maestro' });
+  p.players[1].portals[0].push(metamorfo);
+  activar(p, 'Ocultista', ['1:0']);
+  assert.equal(metamorfo.vis.public, false);
+  assert.equal(metamorfo.aspecto, undefined);
+  activar(p, 'Ocultista', ['1:0']);
+  assert.equal(metamorfo.vis.public, true);
+  assert.equal(metamorfo.aspecto, undefined, 'al revelarlo vuelve como Metamorfo original');
+});
+
+test('Cronista: un Metamorfo transformado llega a la mano sin su ficha', () => {
+  const p = partidaBase();
+  p.players[1].portals[0].push(enPortal('Metamorfo', { aspecto: 'Maestro' }));
+  activar(p, 'Cronista', ['1:0']);
+  assert.equal(p.players[0].hand[1].name, 'Metamorfo');
+  assert.equal(p.players[0].hand[1].aspecto, undefined);
+});
+
+test('Cronista: si la carta que queda en mano es la oculta, la nueva va visible para su dueña', () => {
+  const p = partidaBase();
+  p.players[0].hand = [enMano('Pícaro', false)];
+  activar(p, 'Cronista', ['1:0']);
+  assert.deepEqual(p.players[0].hand[1].vis, { owner: true, others: false, public: false });
+});
+
+test('Cronista: destapar una Centinela visible gira las demás', () => {
+  const p = partidaBase();
+  p.players[1].portals[0].unshift(enPortal('Centinela'));
+  p.players[1].portals[0].splice(1, 1); // Centinela tapada solo por la Ocultista
+  p.neutrals[1].push(enPortal('Centinela'));
+  activar(p, 'Cronista', ['1:0']);
+  assert.equal(p.players[1].portals[0].at(-1).name, 'Centinela');
+  assert.equal(p.players[1].portals[0].at(-1).vis.public, true);
+  assert.equal(p.neutrals[1].at(-1).vis.public, false);
+});
+
+test('Cronomante: subir una Centinela visible gira las demás', () => {
+  const p = partidaBase();
+  p.players[1].portals[0].unshift(enPortal('Centinela'));
+  p.neutrals[1].push(enPortal('Centinela'));
+  activar(p, 'Cronomante', ['1:0', '0']);
+  assert.equal(p.players[1].portals[0].at(-1).name, 'Centinela');
+  assert.equal(p.players[1].portals[0].at(-1).vis.public, true);
+  assert.equal(p.neutrals[1].at(-1).vis.public, false);
+});
+
+test('Cronomante: el Metamorfo transformado que queda tapado pierde su ficha', () => {
+  const p = partidaBase();
+  const metamorfo = enPortal('Metamorfo', { aspecto: 'Maestro' });
+  p.players[1].portals[0].push(metamorfo);
+  activar(p, 'Cronomante', ['1:0', '0']);
+  assert.equal(p.players[1].portals[0].at(-1).name, 'Estratega');
+  assert.equal(metamorfo.aspecto, undefined);
+});
+
+test('Cronomante: solo ofrece Portales con más de una carta y no enseña las bocabajo', () => {
+  const p = partidaBase();
+  p.players[1].portals[0][0].vis.public = false;
+  const r = activar(p, 'Cronomante', ['1:0']);
+  assert.deepEqual(habilitadas(r.peticiones[0]), ['1:0']);
+  assert.equal(r.peticiones[1].opciones[0].lbl, 'Carta Oculta');
+  assert.match(r.peticiones[1].opciones[1].lbl, /Ocultista/);
+});
+
+test('Cronomante: cancelar el 1er paso no fija ningún Portal', () => {
+  const p = partidaBase();
+  const r = activar(p, 'Cronomante', ['cancelar']);
+  assert.equal(r.aplicada, 0);
+  assert.equal(p.cronomantePortalInvestigado, null);
+});
+
+test('Cronista, Cronomante y Estratega: Portales protegidos por Centinela deshabilitados, salvo para su dueña', () => {
+  for (const personaje of ['Cronista', 'Cronomante', 'Estratega']) {
+    const p = partidaBase();
+    p.players[1].portals.push([enPortal('Aprendiz'), enPortal('Centinela')]);
+    const ajena = habilitadas(activar(p, personaje, []).peticiones[0]);
+    assert.ok(!ajena.includes('1:0'), `${personaje}: la Centinela protege todos los Portales de su dueña`);
+    assert.ok(!ajena.includes('1:1'), `${personaje}: también el de la propia Centinela`);
+    const propia = habilitadas(activar(p, personaje, [], { jugadora: 1 }).peticiones[0]);
+    assert.ok(propia.includes('1:0') && propia.includes('1:1'), `${personaje}: su dueña sí puede`);
+  }
+});
+
+test('Estratega: el Metamorfo transformado conserva su ficha y se puede cambiar por un Portal vacío', () => {
+  const p = partidaBase();
+  p.players[0].portals[0].push(enPortal('Metamorfo', { aspecto: 'Maestro' }));
+  const r = activar(p, 'Estratega', ['0:0', 'n:1']);
+  assert.equal(p.players[0].portals[0].length, 0);
+  assert.deepEqual(p.neutrals[1].map(c => c.name), ['Aprendiz', 'Metamorfo'], 'la pila conserva el orden');
+  assert.equal(p.neutrals[1].at(-1).aspecto, 'Maestro');
+  assert.equal(r.aplicada, 1);
+});
+
+test('cancelar Estratega, Aprendiz o Metamorfo en cualquier paso no cambia nada', () => {
+  const casos = [
+    ['Estratega', ['cancelar']], ['Estratega', ['0:0', 'cancelar']],
+    ['Aprendiz', ['cancelar']], ['Aprendiz', ['1', 'cancelar']],
+    ['Metamorfo', ['cancelar']],
+  ];
+  for (const [personaje, respuestas] of casos) {
+    const p = partidaBase();
+    p.players[0].portals[0].push(enPortal('Metamorfo'));
+    const antes = serializarPartida(p);
+    const r = activar(p, personaje, respuestas, { pila: p.players[0].portals[0] });
+    assert.equal(r.peticiones.length, respuestas.length, `${personaje}: pasos pedidos`);
+    assert.equal(r.aplicada, 0, `${personaje}: no se aplica`);
+    assert.equal(serializarPartida(p), antes, `${personaje}: la partida queda igual`);
+  }
+});
+
+test('Metamorfo: no ofrece la ficha que lleva otro Metamorfo; sin fichas libres avisa y no cobra', () => {
+  const p = partidaBase();
+  const pila = p.players[0].portals[0];
+  pila.push(enPortal('Metamorfo'));
+  p.neutrals = [[enPortal('Metamorfo', { aspecto: 'Maestro' })]];
+  const ofrecidas = activar(p, 'Metamorfo', [], { pila }).peticiones[0].opciones.map(o => o.val);
+  assert.ok(!ofrecidas.includes('Maestro'));
+
+  // En una partida real no hay tantos Metamorfos: se fuerza el caso límite.
+  p.neutrals.push(...ofrecidas.map(aspecto => [enPortal('Metamorfo', { aspecto })]));
+  const r = activar(p, 'Metamorfo', [], { pila });
+  assert.equal(r.peticiones.length, 0);
+  assert.match(r.avisos[0].motivo, /ninguna ficha/);
+  assert.equal(p.players[0].gems.length, 2);
+  assert.equal(r.aplicada, 0);
+});
+
 test('Clarividente: al perderla, la jugadora elige qué carta sigue viendo', () => {
   const p = partidaBase();
   const cris = p.players[2];

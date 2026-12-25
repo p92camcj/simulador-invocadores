@@ -658,10 +658,12 @@ node tests/run-tests.mjs
 ```
 
 Deliberately narrow scope (see `docs/DEUDA_TECNICA.md` ítem 6): does not
-cover `actions.js`/`game.js`/`render.js` (DOM-dependent) or the `case`s of
-`abilities.js` that open a real UI `picker()`. Run it after touching any of
-the functions it covers, but it does not replace manual browser testing.
-The engine modules under `js/motor/` have their own file:
+cover `actions.js`/`game.js`/`render.js` (DOM-dependent). Run it after
+touching any of the functions it covers, but it does not replace manual
+browser testing. The ability rules are covered by
+`tests/motor-habilidades.mjs` (scripted answers instead of a `picker()`):
+add a case there when you change one. The engine modules under `js/motor/`
+have their own file:
 
 ```bash
 node tests/motor-estado.mjs
