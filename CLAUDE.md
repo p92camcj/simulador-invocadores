@@ -520,9 +520,16 @@ in `nextTurn()`.
   fire visual effects (`lanzarEfectos()`), presentation only. What each seat shows comes from the pure
   `construirVistaMesa()` (`js/vista-mesa.js`, tests in
   `tests/vista-mesa.mjs`): a card the viewer can't see has `nombre: null`,
-  so hidden names never reach the DOM. Seat rule: the active human sits at
-  the bottom; during a bot's turn the last human stays there; a lone human
-  sees her own owner-visible card all the time.
+  so hidden names never reach the DOM. Seat rule (since 1.44.0): in
+  Mesa the active player, bot or human, is always at the front — bottom of an
+  oval on wide screens (`MEDIA_OVALO`, keep it equal to the media query in
+  `mesa3d.css`), first in a list on phones — and the table turns on every
+  turn change (`prepararGiro()`/`aplicarGiro()`, re-applied after each
+  repaint). In the 3D views the last human stays at the bottom during bot
+  turns (`elegirAsientoPropio()`); online, each device keeps its own seat in
+  front. Who LOOKS is separate from who is in front (`quienMira`,
+  `quienMiraMesa()`): a lone human sees her own owner-visible card all the
+  time, and with several humans every human hand is face down on a bot's turn.
 - **`js/partida-guardada.js`** — (1.31.0) leave and resume a game. At the
   start of every turn `nextTurn()` saves `serializarPartida()` to
   `localStorage['invocadores.partidaGuardada']`; "Salir al menú de

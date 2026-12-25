@@ -223,17 +223,19 @@ body.vista-mesa.mesa-en-partida #mesa3d { display: flex; }
 .m-req--repetido .m-req-nombre::after { content: " ×2"; color: #ffb25b; }
 
 /* ---------- Zona central ---------- */
-.m-mesa { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* Lista (móvil): la activa primero, los Portales centrales y las demás en
+   orden de turno. Si no cabe (muchas jugadoras en una pantalla baja), se
+   desplaza. El óvalo de las pantallas anchas está más abajo. */
+.m-mesa { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 4px;
+  overflow: hidden auto; scrollbar-width: none; }
+.m-mesa::-webkit-scrollbar { display: none; }
+.m-mesa > * { flex: none; }
+.m-mesa > :first-child { margin-top: auto; }
+.m-mesa > :last-child { margin-bottom: auto; }
 
-.m-rivales { display: flex; gap: 8px; padding: 4px 10px; overflow-x: auto; scroll-snap-type: x mandatory;
-  scrollbar-width: none; flex: none; }
-.m-rivales::-webkit-scrollbar { display: none; }
-.m-rivales:not(.uno) { justify-content: flex-start; }
-.m-rival { position: relative; flex: 1 0 auto; min-width: min(46%, 230px); scroll-snap-align: start;
-  padding: 4px 8px 6px; border-radius: 14px; background: var(--vidrio);
+.m-rival { position: relative; padding: 4px 8px 6px; border-radius: 14px; background: var(--vidrio);
   box-shadow: inset 0 2px 0 var(--color), inset 0 0 0 1px #ffffff1a; transition: box-shadow .3s; }
-.m-rival.unico { min-width: 100%; }
-.m-rival.activa { box-shadow: inset 0 2px 0 var(--color), inset 0 0 0 1px var(--color), 0 0 18px color-mix(in srgb, var(--color) 50%, transparent); }
+.m-rival.activa, .m-propios.activa { box-shadow: inset 0 2px 0 var(--color), inset 0 0 0 1px var(--color), 0 0 18px color-mix(in srgb, var(--color) 50%, transparent); }
 .m-rival-cab { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.82rem; }
 .m-nombre { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m-rival-cuerpo { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
@@ -262,20 +264,11 @@ body.vista-mesa.mesa-en-partida #mesa3d { display: flex; }
 .m-gema--a { background: #9b59d0; color: #9b59d0; }
 .m-gema--x { background: linear-gradient(135deg, #3a7bff 50%, #ff6ec7 50%); color: #b98cff; }  /* Madain: mitad azul, mitad rosa */
 
-/* Escena 3D: la mesa en perspectiva */
-.m-escena { flex: 1; min-height: 0; perspective: 900px; perspective-origin: 50% -10%;
-  display: flex; align-items: center; justify-content: center; padding: 0 8px 6px; }
-.m-plano { width: 100%; max-width: 620px; transform: rotateX(20deg); transform-origin: 50% 100%; transform-style: preserve-3d;
-  display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1.6dvh, 18px);
-  padding: 10px 6px 14px; border-radius: 28px;
-  background:
-    radial-gradient(60% 50% at 50% 50%, #6b49c533, transparent 70%),
-    linear-gradient(180deg, #2a1b5299, #170e33cc);
-  box-shadow: inset 0 0 0 1px #ffffff1c, inset 0 0 40px #9d7bff22, 0 30px 50px #0009; }
 .m-centro { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .m-centro-titulo { font-size: 0.68rem; text-transform: uppercase; letter-spacing: .12em; color: var(--tenue); }
 .m-portales { display: flex; gap: clamp(6px, 3vw, 20px); justify-content: center; align-items: flex-end; flex-wrap: nowrap; }
-.m-propios { padding-top: 4px; border-top: 1px dashed #ffffff22; width: 100%; display: flex; justify-content: center; }
+.m-propios { position: relative; z-index: 1; padding: 4px 8px 4px; border-radius: 16px;
+  background: linear-gradient(180deg, #3a2670cc, #1c1140cc); box-shadow: inset 0 2px 0 var(--color), inset 0 0 0 1px #ffffff1a; }
 
 /* ---------- Portal ---------- */
 .m-portal { --h: var(--h-m); position: relative; display: flex; flex-direction: column; align-items: center;
@@ -284,7 +277,6 @@ body.vista-mesa.mesa-en-partida #mesa3d { display: flex; }
 .m-portal--l { --h: var(--h-l); }
 .m-portal--m { --h: var(--h-m); }
 .m-portal--s { --h: var(--h-s); }
-.m-rival.unico .m-portal--s { --h: calc(var(--h-s) * 1.12); }
 .m-runa { position: absolute; left: 50%; bottom: 8%; width: calc(var(--h) * 1.15); height: calc(var(--h) * 1.15);
   transform: translateX(-50%) rotateX(72deg); border-radius: 50%; pointer-events: none;
   background:
@@ -597,11 +589,79 @@ body.vista-mesa.mesa-en-partida #mesa3d { display: flex; }
 .m-fin.minimizada h2 { font-size: 1.1rem; }
 
 /* ---------- Pantallas anchas (tablet / escritorio / móvil apaisado) ---------- */
-@media (min-aspect-ratio: 4/3) {
-  #mesa3d { --h-mano: clamp(90px, 22dvh, 210px); --h-l: clamp(70px, 17dvh, 180px); --h-m: clamp(56px, 13dvh, 150px);
-    --h-s: clamp(42px, 10dvh, 110px); --h-mini: clamp(30px, 7dvh, 70px); }
+/* Óvalo: la activa abajo, los Portales centrales en medio y las demás
+   alrededor, en el sitio (--ox, --oy) que da posicionOvalo(). La condición es
+   la misma que MEDIA_OVALO en js/mesa3d.js. */
+@media (min-width: 900px) and (min-height: 540px) {
+  #mesa3d { --h-mano: clamp(90px, 18dvh, 210px); --h-l: clamp(70px, 14.5dvh, 180px); --h-m: clamp(56px, 12dvh, 150px);
+    --h-s: clamp(42px, 9.5dvh, 110px); --h-mini: clamp(30px, 7dvh, 76px); --alto-asiento: calc(var(--h-s) + 62px); }
   .m-requeridos { padding: 2px 8px; }
-  .m-rival { min-width: 0; flex: 1 1 0; }
+  .m-mesa { position: relative; display: block; padding: 0; overflow: visible; }
+  /* El tablero: un óvalo de madera oscura con el borde iluminado. */
+  .m-mesa::before { content: ""; position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%);
+    width: min(100% - 130px, 150dvh); height: calc(100% - var(--alto-asiento) * .7);
+    background: radial-gradient(50% 50% at 50% 50%, #6b49c555, transparent 75%), linear-gradient(180deg, #2a1b52cc, #170e33ee);
+    box-shadow: inset 0 0 0 2px #b48cff44, inset 0 0 60px #9d7bff33, 0 24px 50px #0009; }
+  .m-mesa > :first-child, .m-mesa > :last-child { margin: 0; }
+  .m-rival, .m-propios { position: absolute; }
+  .m-rival { min-width: 190px; max-width: 290px; transform: translate(-50%, -50%); transform-origin: 0 0;
+    left: calc(50% + var(--ox) * min(50% - 150px, 70dvh));
+    top: calc(50% + var(--oy) * (50% - var(--alto-asiento) / 2 - 4px)); }
+  .m-propios { left: 50%; bottom: 2px; min-width: 260px; transform: translateX(-50%); transform-origin: 0 50%; }
+  .m-propio-cab, .m-rival-cab { margin-bottom: 6px; }
+  /* Los centrales, a media altura entre la activa y la de enfrente (si la hay: 2 o 4 jugadoras). */
+  .m-centro { position: absolute; left: 50%; top: calc((100% - var(--h-l) - 40px) / 2); transform: translate(-50%, -50%); }
+  .m-mesa.con-enfrente .m-centro { top: calc((100% - var(--h-l) - 62px + var(--alto-asiento)) / 2); }
+  .m-pie--cartas { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+  .m-pie--cartas .m-mano { grid-column: 2; }
+  .m-pie--cartas .m-acciones { grid-column: 3; width: 100%; max-width: 420px; }
+}
+/* El rótulo del narrador (style.css) no tapa la mano: deja pasar los toques
+   y, con el óvalo, se pone en la columna libre de la izquierda del pie. */
+body.mesa-en-partida .narrador { pointer-events: none; }
+body.mesa-en-partida .narrador button { pointer-events: auto; }
+@media (min-width: 900px) and (min-height: 540px) {
+  body.mesa-en-partida:not(.modo-escenario) .narrador { --ancho: min(50vw - 180px, 520px); width: var(--ancho);
+    left: calc(16px + var(--ancho) / 2); bottom: 40px; }
+}
+/* Óvalo en una ventana baja: los centrales, sin rótulos, para que quepan. */
+@media (min-width: 900px) and (min-height: 540px) and (max-height: 860px) {
+  .m-mesa.con-enfrente .m-centro .m-centro-titulo, .m-mesa.con-enfrente .m-centro .m-etiqueta { display: none; }
+}
+@media (min-width: 900px) and (min-height: 540px) and (max-height: 680px) {
+  #mesa3d { --h-m: 60px; --h-l: 72px; --h-s: 46px; --h-mano: 92px; }
+}
+/* Pantalla estrecha: cada jugadora en una fila (nombre y Gemas, mano, Portales). */
+@media (max-width: 899.98px) and (min-height: 540px), (max-width: 899.98px) and (orientation: portrait) {
+  .m-rival, .m-propios { display: flex; align-items: center; gap: 10px; }
+  .m-propios { padding: 8px 12px 8px 8px; }
+  .m-rival-cab, .m-propios .m-propio-cab { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 4px; }
+  .m-rival-cab .m-nombre, .m-propios .m-nombre { max-width: 100%; }
+  .m-rival-cab .m-gemas, .m-propios .m-gemas { flex-wrap: wrap; }
+  .m-propios .m-nombre { font-size: 1rem; }
+  .m-rival-cuerpo { flex: none; flex-direction: row-reverse; align-items: center; gap: 14px; }
+  .m-mesa .m-etiqueta { display: none; }
+}
+@media (max-width: 899.98px) and (max-height: 740px) and (orientation: portrait) {
+  #mesa3d { --h-mano: 92px; --h-l: 72px; --h-m: 58px; --h-s: 44px; --h-mini: 36px; }
+  .m-mesa { gap: 4px; padding-top: 4px; }
+  .m-rival { padding: 3px 8px 4px; }
+}
+/* Cinco jugadoras y además Portales centrales (nacidos de una invocación). */
+@media (max-width: 899.98px) and (orientation: portrait) {
+  .m-mesa.llena { --h-l: 8.6dvh; --h-m: 7dvh; --h-s: 5.9dvh; --h-mini: 5dvh; gap: 4px; }
+  .m-mesa.llena .m-centro-titulo { display: none; }
+}
+/* Móvil apaisado: la misma lista, de izquierda a derecha. */
+@media (max-height: 539.98px) and (orientation: landscape) {
+  #mesa3d { --h-mano: 84px; --h-l: 74px; --h-m: 66px; --h-s: 58px; --h-mini: 36px; }
+  .m-requeridos { padding: 2px 8px; }
+  .m-mesa { flex-direction: row; align-items: center; overflow: auto hidden; }
+  .m-mesa > :first-child { margin: 0 0 0 auto; }
+  .m-mesa > :last-child { margin: 0 auto 0 0; }
+  .m-propio-cab, .m-rival-cab { flex-direction: column; flex-wrap: nowrap; gap: 1px; }
+  .m-pie--cartas { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; }
+  .m-pie--cartas .m-mano { padding: 0 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

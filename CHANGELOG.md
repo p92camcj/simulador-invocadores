@@ -4,6 +4,30 @@ Todas las versiones importantes del simulador de Invocadores.
 
 ---
 
+## [1.44.0.226] - 2026-12-25
+
+### Nuevo: «Mesa de cartas» en óvalo (pantallas anchas) y en lista (móvil), con giro al cambiar de turno
+- La jugadora activa va siempre al frente, también si es una autómata. Desde
+  900 × 540 px (`mesa3d.css`, misma condición que `MEDIA_OVALO` en
+  `js/mesa3d.js`): óvalo con la activa abajo, los Portales centrales en
+  medio y las demás en `posicionOvalo()`. Por debajo: lista con la activa
+  primero, los centrales y las rivales en filas; en el móvil apaisado, la
+  misma lista de izquierda a derecha. Las vistas 3D no cambian.
+- Giro (`prepararGiro()`/`aplicarGiro()`): cada asiento va de donde estaba a
+  su sitio nuevo por el óvalo (`caminoGiro()`) o deslizándose en la lista.
+  Sobrevive a los repintados, espera al telón de pasar el dispositivo, sigue
+  el deslizador de velocidad y se omite con `prefers-reduced-motion`.
+- Visibilidad: `construirVistaMesa()` admite `quienMira` (`quienMiraMesa()`),
+  separado de quién está al frente. La única persona de la partida sigue
+  viendo su carta, y nunca la que no le toca, aunque la mesa gire. Si juega
+  una autómata y hay varias personas, las manos de las personas van
+  bocabajo (antes, la de abajo podía ver su propia carta oculta).
+- Online, cada dispositivo mantiene su asiento al frente.
+- El nombre y las Gemas de la activa pasan del pie a su asiento.
+- Corregido: el rótulo del narrador tapaba la mano y se comía los toques. Ya
+  los deja pasar y, con el óvalo, sale en la columna izquierda del pie.
+- La 1.43.0 está reservada para la variante 2 contra 2, en otra rama.
+
 ## [1.42.2.230] - 2026-11-21
 
 ### Corregido: la invitada no veía al Pícaro robar su Gema en la invocación

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { crearEstadoPartida } from '../js/motor/estado.js';
 import {
   construirVistaMesa, elegirAsientoPropio, claveJugar, claveObjetivo, firmaPortal, cambioPortal,
-  estadoInvocacion, pistaTurno,
+  estadoInvocacion, pistaTurno, quienMiraMesa, posicionOvalo, caminoGiro,
 } from '../js/vista-mesa.js';
 
 let ok = 0;
@@ -100,6 +100,63 @@ test('solo autómatas: abajo va la activa y no se ve su carta propia', () => {
   const asiento = elegirAsientoPropio(p.players, p.turn, null);
   assert.equal(asiento, 1);
   sinFugas(construirVistaMesa(p, { asientoPropio: asiento }), ['Propia0', 'Propia1']);
+});
+
+test('Mesa de cartas: con la autómata abajo, la única humana ve su carta y nunca la que no le toca', () => {
+  const p = partida(['humano', 'auto', 'auto']);
+  p.turn = 1;
+  const quienMira = quienMiraMesa(p.players, p.turn);
+  assert.equal(quienMira, 0);
+  const v = construirVistaMesa(p, { asientoPropio: p.turn, quienMira });
+  assert.equal(v.propio.idx, 1);
+  assert.equal(v.propio.gemas.total, null);
+  assert.deepEqual(v.propio.mano.map(c => c.nombre), [null, 'Ajena1']);
+  const yo = v.rivales.find(r => r.idx === 0);
+  assert.deepEqual(yo.mano.map(c => c.nombre), ['Propia0', null]);
+  assert.equal(yo.gemas.total, 3);
+  sinFugas(v, ['Ajena0', 'Propia1', 'Propia2']);
+});
+
+test('Mesa de cartas: juega una autómata con varias personas delante y sus manos van bocabajo', () => {
+  const p = partida(['humano', 'auto', 'humano']);
+  p.turn = 1;
+  const quienMira = quienMiraMesa(p.players, p.turn);
+  assert.equal(quienMira, null);
+  const v = construirVistaMesa(p, { asientoPropio: p.turn, quienMira });
+  assert.deepEqual(v.propio.mano.map(c => c.nombre), [null, 'Ajena1']);
+  sinFugas(v, ['Propia0', 'Ajena0', 'Propia1', 'Propia2', 'Ajena2']);
+  p.turn = 2;
+  assert.equal(quienMiraMesa(p.players, p.turn), 2);
+});
+
+test('óvalo: la activa abajo, la siguiente a su izquierda y todas en sitios distintos', () => {
+  for (let n = 2; n <= 5; n++) {
+    assert.deepEqual(posicionOvalo(0, n), { x: 0, y: 1 });
+    if (n > 2) assert.ok(posicionOvalo(1, n).x < 0);
+    const sitios = Array.from({ length: n }, (_, k) => JSON.stringify(posicionOvalo(k, n)));
+    assert.equal(new Set(sitios).size, n);
+  }
+  assert.deepEqual(posicionOvalo(1, 2), { x: 0, y: -1 });
+});
+
+test('giro: empieza donde estaba, acaba en su sitio y va siempre en el mismo sentido', () => {
+  const centro = { x: 500, y: 300 }, rx = 400, ry = 200;
+  for (let n = 2; n <= 5; n++) {
+    const sitio = k => ({ x: centro.x + posicionOvalo(k, n).x * rx, y: centro.y + posicionOvalo(k, n).y * ry });
+    for (let k = 0; k < n; k++) {
+      const desde = sitio(k), hasta = sitio((k + n - 1) % n);
+      const camino = caminoGiro(desde, hasta, { centro, rx, ry });
+      assert.ok(Math.hypot(camino[0].x + hasta.x - desde.x, camino[0].y + hasta.y - desde.y) < 0.1);
+      assert.ok(Math.hypot(camino.at(-1).x, camino.at(-1).y) < 0.1);
+      const angulos = camino.map(p => Math.atan2((p.y + hasta.y - centro.y) / ry, (p.x + hasta.x - centro.x) / rx));
+      const total = angulos.slice(1).reduce((s, a, i) => {
+        const paso = Math.atan2(Math.sin(a - angulos[i]), Math.cos(a - angulos[i]));
+        assert.ok(paso < 0);
+        return s + paso;
+      }, 0);
+      assert.ok(Math.abs(total + 2 * Math.PI / n) < 0.01);
+    }
+  }
 });
 
 test('Portales: top público con nombre, oculto sin él', () => {

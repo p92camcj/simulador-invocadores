@@ -71,6 +71,49 @@ export function elegirAsientoPropio(players, turno, ultimaHumana = null) {
 }
 
 /**
+ * Vista «Mesa de cartas» en una pantalla compartida: abajo va siempre la
+ * activa (también una autómata), así que quien MIRA puede no ser quien está
+ * abajo. Mira la persona que tiene el turno; si juega una autómata, la única
+ * persona de la partida; y si hay varias (o ninguna), nadie en concreto (null).
+ */
+export function quienMiraMesa(players, turno) {
+  if (players[turno] && players[turno].tipo !== 'auto') return turno;
+  return contarHumanas(players) === 1 ? players.findIndex(p => p.tipo !== 'auto') : null;
+}
+
+/**
+ * Sitio en el óvalo de la jugadora que está a `k` turnos de la de abajo, con
+ * `n` asientos: x e y de -1 a 1 desde el centro (y hacia abajo). La siguiente
+ * en jugar queda a la izquierda, como en el Escenario 3D (tablero.js).
+ */
+export function posicionOvalo(k, n) {
+  const a = Math.PI / 2 + k * 2 * Math.PI / n;
+  const limpio = v => +v.toFixed(4) || 0;
+  return { x: limpio(Math.cos(a)), y: limpio(Math.sin(a)) };
+}
+
+/**
+ * Camino de un asiento cuando la mesa gira: `pasos` + 1 puntos sobre el óvalo
+ * (semiejes `rx`, `ry` alrededor de `centro`) desde `desde` hasta `hasta`,
+ * siempre en el sentido en que avanza el turno. Devuelve cuánto hay que
+ * desplazar el asiento respecto a `hasta` en cada punto (el último es 0, 0).
+ */
+export function caminoGiro(desde, hasta, { centro, rx, ry, pasos = 16 }) {
+  const polar = p => {
+    const x = (p.x - centro.x) / rx, y = (p.y - centro.y) / ry;
+    return { a: Math.atan2(y, x), r: Math.hypot(x, y) };
+  };
+  const p0 = polar(desde), p1 = polar(hasta);
+  let giro = p1.a - p0.a;
+  while (giro > 0.3) giro -= 2 * Math.PI;
+  while (giro < 0.3 - 2 * Math.PI) giro += 2 * Math.PI;
+  return Array.from({ length: pasos + 1 }, (_, i) => {
+    const t = i / pasos, a = p0.a + giro * t, r = p0.r + (p1.r - p0.r) * t;
+    return { x: centro.x + Math.cos(a) * r * rx - hasta.x, y: centro.y + Math.sin(a) * r * ry - hasta.y };
+  });
+}
+
+/**
  * ¿Ve el asiento propio sus cartas "de dueña"? Solo una humana, y solo en
  * su turno... salvo que sea la única humana de la partida: entonces no hay
  * nadie más mirando la pantalla a quien ocultárselas.
@@ -130,21 +173,26 @@ export function estadoInvocacion(partida) {
  * Vista completa de la mesa desde el asiento `asientoPropio`.
  * Con `pantallaPrivada` (online) ese asiento ve siempre su mano como dueña.
  * Los rivales salen en orden de turno a partir del asiento propio.
+ * `quienMira` es el asiento de la persona que mira la pantalla (por defecto,
+ * el propio): sus cartas se le enseñan a ella como dueña aunque no esté
+ * abajo, así que nunca ve la que no le toca. Con `null` (juega una autómata
+ * y hay varias personas delante) las manos de las personas van bocabajo.
  */
-export function construirVistaMesa(partida, { asientoPropio, pantallaPrivada = false }) {
+export function construirVistaMesa(partida, { asientoPropio, pantallaPrivada = false, quienMira = asientoPropio }) {
   const { players, neutrals, turn } = partida;
   const n = players.length;
   // `pantallaPrivada` (partida online): nadie más mira esta pantalla, así
   // que la persona ve siempre su carta, también fuera de su turno.
   const duena = pantallaPrivada
-    ? !!players[asientoPropio] && players[asientoPropio].tipo !== 'auto'
-    : veComoDuena(players, asientoPropio, turn);
+    ? !!players[quienMira] && players[quienMira].tipo !== 'auto'
+    : veComoDuena(players, quienMira, turn);
   // Al terminar la partida se ponen bocarriba las Gemas de todas.
   const terminada = !!partida.juegoTerminado;
 
   const asiento = idx => {
     const p = players[idx];
-    const comoDuena = idx === asientoPropio && duena;
+    const comoDuena = idx === quienMira && duena;
+    const tapada = quienMira === null && p.tipo !== 'auto';
     return {
       idx,
       nombre: p.name,
@@ -153,7 +201,7 @@ export function construirVistaMesa(partida, { asientoPropio, pantallaPrivada = f
       clarividente: !!p.hasClariActivo,
       gemas: gemasVista(p.gems, comoDuena, terminada),
       portales: p.portals.map(portalVista),
-      mano: comoDuena ? manoDeDuena(p) : manoAjena(p),
+      mano: comoDuena ? manoDeDuena(p) : tapada ? p.hand.map(c => cartaVista(c, false)) : manoAjena(p),
       comoDuena,
     };
   };

@@ -454,7 +454,11 @@ de versión por orden real), podría valer la pena que el aviso de
 actualización sea más notorio, ya que dejaría de ser un falso positivo
 frecuente.
 
-### Vista de mesa ovalada con jugadora activa siempre al frente
+### ~~Vista de mesa ovalada con jugadora activa siempre al frente~~ (resuelto 1.44.0, 2026-12-25)
+
+**Resuelto** en la vista «Mesa de cartas»: óvalo con giro en pantallas anchas
+y lista con la activa primero en el móvil (`js/mesa3d.js`, `mesa3d.css`). Las
+vistas 3D ya sentaban a las jugadoras en óvalo. Texto original:
 
 Idea del propietario: visualizar a las jugadoras dispuestas en un óvalo
 (como una mesa física), con la jugadora activa siempre en la posición

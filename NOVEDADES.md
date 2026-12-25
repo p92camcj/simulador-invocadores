@@ -6,6 +6,21 @@ detalle técnico completo, mira `CHANGELOG.md`.
 
 ---
 
+## 1.44.0.226 - 2026-12-25
+
+- **La «Mesa de cartas» ahora es una mesa de verdad.** En el ordenador o la
+  tableta, las jugadoras se sientan en óvalo alrededor de los Portales
+  centrales, y quien juega está siempre abajo, al frente.
+- **La mesa gira al cambiar de turno**, también cuando juegan las autómatas,
+  así que siempre tienes delante a quien está jugando. En la partida online,
+  tu sitio sigue siendo el tuyo.
+- **En el móvil, una lista clara**: primero quien juega, luego los Portales
+  centrales y después las demás, por orden de turno.
+- Si varias personas compartís pantalla, mientras juega una autómata
+  vuestras manos quedan bocabajo.
+- El cartel que cuenta lo que hace una autómata ya no estorba al elegir una
+  carta de tu mano.
+
 ## 1.42.2.230 - 2026-11-21
 
 - **Partidas online: el Pícaro roba su Gema en todas las pantallas.** Al
