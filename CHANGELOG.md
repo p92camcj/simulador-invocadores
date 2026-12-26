@@ -4,6 +4,18 @@ Todas las versiones importantes del simulador de Invocadores.
 
 ---
 
+## [1.25.1.88] - 2026-12-26
+
+### Cambiado
+- **Número de versión** más legible: blanco sobre morado, 13px en negrita,
+  con prefijo "v" y mayor zona de toque. El `body` reserva un hueco inferior
+  para que no tape el final del tablero.
+- **Aviso de nueva versión**: deja de flotar arriba a la derecha (tapaba los
+  botones en móvil) y pasa a ser una franja al principio de la página, en el
+  flujo normal, con texto y botón más grandes.
+- Los estilos de ambos pasan de `js/version-check.js` a `style.css`
+  (`#version-info`, `#update-banner`).
+
 ## [1.25.0.86] - 2026-11-05
 
 ### Añadido

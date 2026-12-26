@@ -6,6 +6,13 @@ detalle técnico completo, mira `CHANGELOG.md`.
 
 ---
 
+## 1.25.1.88 - 2026-12-26
+
+- **El número de versión se ve mejor**, sobre todo en el móvil. Tócalo para
+  ver estas novedades.
+- **El aviso de nueva versión es más claro** y ya no tapa los botones:
+  aparece en una franja arriba del todo.
+
 ## 1.25.0.86 - 2026-11-05
 
 - **Nuevo botón "Reglamento"** arriba del todo: abre el reglamento completo

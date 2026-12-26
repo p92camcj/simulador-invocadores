@@ -423,6 +423,9 @@ de versión por orden real), podría valer la pena que el aviso de
 actualización sea más notorio, ya que dejaría de ser un falso positivo
 frecuente.
 
+**Hecho (2026-12-26, versión 1.25.1.88)**: número de versión con más
+contraste y aviso de actualización en una franja al principio de la página.
+
 ### Vista de mesa ovalada con jugadora activa siempre al frente
 
 Idea del propietario: visualizar a las jugadoras dispuestas en un óvalo

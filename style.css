@@ -555,3 +555,51 @@ select {
      igual en móvil que en escritorio. */
 }
 
+/* Número de versión y aviso de actualización (creados por
+   js/version-check.js). El hueco inferior del body evita que el número,
+   que es flotante, tape el final del tablero al llegar abajo. */
+body {
+  padding-bottom: 44px;
+}
+#version-info {
+  position: fixed;
+  bottom: 6px;
+  left: 6px;
+  z-index: 9999;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+  background: #4b3290;
+  border: 1px solid #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+#update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  color: #1f1f1f;
+  background: #ffe58a;
+  border-bottom: 3px solid #b77900;
+  cursor: pointer;
+}
+#update-banner button {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  background: #4b3290;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
