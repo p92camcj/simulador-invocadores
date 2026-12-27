@@ -13,6 +13,7 @@ import {
   LEVELS, INVOCATION_SETS, shuffle, contarGemasPorNivel,
   opcionesActivarHabilidad, pagarActivacionPortalCentral,
   contarGemasUnitarias, tieneClarividenteVisible, todosLosPortales,
+  PERSONAJES_CON_HABILIDAD,
 } from './utils.js';
 import { applyAbility } from './abilities.js';
 import { render } from './render.js';
@@ -80,6 +81,8 @@ export function construirEstadoVisibleParaBot(players, neutrals, botIdx) {
     // La carta oculta propia NUNCA se expone — ni siquiera como `null` con
     // nombre: directamente no existe ningún campo para ella en esta vista.
     propiaCartaConocida: propiaVisible ? { name: propiaVisible.name } : null,
+    // Solo SI la tiene (nunca cuál es): con el mazo agotado puede faltarle.
+    tieneCartaOcultaPropia: yo.hand.some(c => c.vis?.owner !== true),
     gemasPropiasTotalExacto: yo.gems.length ? yo.gems.reduce((a, g) => a + (g.valor || 0), 0) : 0,
     // Gemas de valor 1 propias: las únicas con las que se puede pagar un
     // coste (no se da cambio, REGLAMENTO.md fase B).
@@ -188,6 +191,23 @@ function listaPortalesFormatoHabilidad(vista) {
 // ---------- Fase A: jugar una carta (obligatoria) ----------
 
 /**
+ * ¿Jugar una carta en el Portal `p` (elemento de `listaPortalesConDestino()`)
+ * taparía una habilidad PROPIA visible, que se podría activar gratis en la
+ * Fase B? Mira la apariencia, como el resto de la vista saneada. Las de los
+ * Portales ajenos no cuentan (el bot no puede usarlas), ni las de los
+ * centrales (cuestan una Gema y están al alcance de toda la mesa).
+ */
+function tapaHabilidadPropia(p) {
+  return p.esPropio && PERSONAJES_CON_HABILIDAD.includes(p.estado?.name);
+}
+
+/** Los Portales de `lista` que no tapan una habilidad propia; si todos la tapan, `lista` entera. */
+function preferirSinTaparHabilidad(lista) {
+  const libres = lista.filter(p => !tapaHabilidadPropia(p));
+  return libres.length ? libres : lista;
+}
+
+/**
  * Ajuste adversarial de la heurística 'normal' de Fase A (Bloque 3 de esta
  * tarea): jugar en el Portal de otra jugadora, o duplicar un personaje, es
  * una jugada completamente legal — hoy el nivel 'normal' nunca lo
@@ -217,7 +237,7 @@ function decidirJugadaAdversarialNormal(vista, need, conocida, portales) {
     if (yaVisibleEnAjeno && !propioYaLoTiene) {
       const bloqueantes = portales.filter(p => p.estado === null || p.estado?.hidden);
       const propios = bloqueantes.filter(p => p.esPropio);
-      const elegido = elegirAlAzar(propios.length ? propios : bloqueantes.length ? bloqueantes : portales);
+      const elegido = elegirAlAzar(propios.length ? propios : bloqueantes.length ? bloqueantes : preferirSinTaparHabilidad(portales));
       return {
         usaConocida: true,
         destKey: elegido.destKey,
@@ -261,8 +281,12 @@ function decidirJugadaAdversarialNormal(vista, need, conocida, portales) {
  *    — en la práctica no ocurre nunca al empezar turno (la mano siempre
  *    tiene una visible y una oculta), se deja por completitud
  *    arquitectónica y como red de seguridad.
- * 5. Empate entre Portales igual de razonables → elección al azar
- *    (aleatoriedad ponderada, para no ser 100% predecible).
+ * 5. Entre Portales igual de razonables, evita tapar uno propio que muestre
+ *    una habilidad activable en Fase B: usa otro propio o, si no hay, uno
+ *    ajeno/central. Excepción: si la carta conocida es un requisito que
+ *    falta en la mesa, sigue yendo a un Portal propio (allí su Gema es suya).
+ * 6. Si persiste el empate → elección al azar (aleatoriedad ponderada, para
+ *    no ser 100% predecible).
  */
 export function decidirJugadaFaseA(vista, need) {
   const conocida = vista.propiaCartaConocida?.name ?? null;
@@ -293,7 +317,10 @@ export function decidirJugadaFaseA(vista, need) {
     : portales.filter(p => !need.includes(p.estado?.name));
   if (!candidatos.length) candidatos = portales;
   const propios = candidatos.filter(p => p.esPropio);
-  const elegido = elegirAlAzar(propios.length ? propios : candidatos);
+  const aportaRequisito = usaConocida && need.includes(conocida) && !personajesVisiblesActuales(vista).includes(conocida);
+  const hayPropioLibre = propios.some(p => !tapaHabilidadPropia(p));
+  const preferidos = propios.length && (aportaRequisito || hayPropioLibre) ? propios : candidatos;
+  const elegido = elegirAlAzar(preferirSinTaparHabilidad(preferidos));
 
   return {
     usaConocida,
@@ -377,6 +404,7 @@ export function decidirJugadaFaseADificil(vista, memoriaBot, need, invocationSet
         ev: valorEsperadoDeAccion(
           {
             personaje: conocida, esPropio: p.esPropio, esCentral, destKey: p.destKey, cubreNecesarioUnicoRival,
+            tapaHabilidadPropia: tapaHabilidadPropia(p),
             completaInvocacionSiSeJuega: completariaLaInvocacion(vista, need, conocida, p.destKey),
           },
           probabilidades,
@@ -384,6 +412,9 @@ export function decidirJugadaFaseADificil(vista, memoriaBot, need, invocationSet
         ),
       });
     }
+    // Con el mazo agotado puede no haber carta oculta: ofrecerla dejaba a la
+    // bot sin jugada legal y la partida bloqueada.
+    if (conocida && vista.tieneCartaOcultaPropia === false) return;
     // Carta oculta propia: identidad desconocida ni siquiera para el
     // propio bot — se evalúa con la distribución de probabilidad completa,
     // nunca con certeza de que complete la invocación.
@@ -392,7 +423,10 @@ export function decidirJugadaFaseADificil(vista, memoriaBot, need, invocationSet
       destKey: p.destKey,
       etiqueta: p.etiqueta,
       ev: valorEsperadoDeAccion(
-        { personaje: null, esPropio: p.esPropio, esCentral, destKey: p.destKey, cubreNecesarioUnicoRival, completaInvocacionSiSeJuega: false },
+        {
+          personaje: null, esPropio: p.esPropio, esCentral, destKey: p.destKey, cubreNecesarioUnicoRival,
+          tapaHabilidadPropia: tapaHabilidadPropia(p), completaInvocacionSiSeJuega: false,
+        },
         probabilidades,
         contexto
       ),

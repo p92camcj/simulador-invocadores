@@ -6,6 +6,14 @@ detalle técnico completo, mira `CHANGELOG.md`.
 
 ---
 
+## 1.25.1.88 - 2026-12-27
+
+- **Las autómatas cuidan mejor sus personajes.** Si tienen a la vista un
+  personaje con una habilidad útil, ya no le ponen otra carta encima al
+  azar: solo lo tapan cuando la jugada les compensa.
+- **Las partidas con autómatas difíciles ya no se quedan bloqueadas** al
+  final, cuando se acaba el mazo.
+
 ## 1.25.0.86 - 2026-11-05
 
 - **Nuevo botón "Reglamento"** arriba del todo: abre el reglamento completo

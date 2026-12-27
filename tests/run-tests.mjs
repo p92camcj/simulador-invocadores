@@ -25,10 +25,11 @@ import { ocultarOtrasCentinelas, candidatosObjetivoMaestro, bajarCartaMaestro } 
 import {
   actualizarMemoriaBot, estimarProbabilidadesPersonajes,
   valorMedioGemaNivel, valorEsperadoDeAccion, personajeMemorizadoEnPortal,
-  calcularNecesariosUnicosDeRivales,
+  calcularNecesariosUnicosDeRivales, PESO_TAPAR_HABILIDAD_PROPIA,
 } from '../js/bot-probabilidad.js';
 import {
   listaPortalesConDestino, describirObjetivoHabilidad, decidirJugadaFaseA,
+  decidirJugadaFaseADificil,
   candidatosCronomante, decidirCronomanteNormal,
   decidirEstrategaNormal, decidirEstrategaDificil,
   decidirCronistaAdversarialNormal, decidirOcultistaAdversarialNormal,
@@ -884,6 +885,64 @@ test('valorEsperadoDeAccion (Bloque 3): el término adversarial permite preferir
   );
   assert.equal(evPropioSinValor, 0, 'Y ya está cumplido: jugarla de nuevo en un Portal propio no aporta nada');
   assert.ok(evTaparRival > evPropioSinValor, 'tapar el único Z visible de la rival aporta valor aunque Y no ayude ya a nadie');
+});
+
+console.log('No tapar la propia habilidad visible en Fase A (bot.js / bot-probabilidad.js)');
+
+// Todos los Portales están ocupados y visibles; la bot (jugadora 0) tiene en
+// los suyos los personajes de `propios`. Las decisiones se repiten porque el
+// desempate final es al azar: se comprueba el conjunto de destinos posibles.
+const needC = ['Aprendiz', 'Pícaro', 'Centinela'];
+const vistaLlena = (conocida, propios, { ajeno = 'Clarividente', centrales = ['Maestro'] } = {}) => ({
+  propiaCartaConocida: { name: conocida },
+  jugadoras: [
+    { idx: 0, nombre: 'Bot', esUnoMismo: true, portales: propios.map(name => ({ name })), cartaOcultaPublica: null },
+    { idx: 1, nombre: 'Ana', esUnoMismo: false, portales: [{ name: ajeno }], cartaOcultaPublica: null },
+  ],
+  neutrales: centrales.map(name => ({ name })),
+});
+const destinos = decidir => [...new Set(Array.from({ length: 300 }, () => decidir().destKey))].sort();
+const destinosNormal = vista => destinos(() => decidirJugadaFaseA(vista, needC));
+const destinosDificil = vista => destinos(() => decidirJugadaFaseADificil(vista, { portales: {} }, needC, 'normal', 'C'));
+
+test('Normal: con dos Portales propios empatados, nunca tapa el que muestra una habilidad', () => {
+  assert.deepEqual(destinosNormal(vistaLlena('Maestro', ['Clarividente', 'Clarividente'])), ['p:0', 'p:1']); // empate real
+  assert.deepEqual(destinosNormal(vistaLlena('Maestro', ['Ocultista', 'Clarividente'])), ['p:1']);
+});
+
+test('Normal: si su único Portal propio muestra una habilidad y la carta no aporta nada, juega fuera', () => {
+  assert.deepEqual(destinosNormal(vistaLlena('Maestro', ['Ocultista'])), ['a:1:0', 'n:0']);
+});
+
+test('Normal: un requisito que falta sigue yendo a su Portal propio aunque tape una habilidad', () => {
+  assert.deepEqual(destinosNormal(vistaLlena('Aprendiz', ['Ocultista'])), ['p:0']);
+});
+
+test('Normal: la denegación por duplicado sin huecos tampoco tapa la habilidad propia', () => {
+  const r = destinosNormal(vistaLlena('Pícaro', ['Ocultista', 'Clarividente'], { ajeno: 'Pícaro' }));
+  assert.ok(!r.includes('p:0') && r.includes('p:1'), `destinos: ${r}`);
+});
+
+test('Difícil: en un empate de valor esperado, nunca tapa el Portal propio con habilidad', () => {
+  assert.deepEqual(destinosDificil(vistaLlena('Maestro', ['Clarividente', 'Clarividente'])), ['p:0', 'p:1']); // empate real
+  assert.deepEqual(destinosDificil(vistaLlena('Maestro', ['Ocultista', 'Clarividente'])), ['p:1']);
+});
+
+test('Difícil: con los requisitos ya en la mesa y una carta inútil, no tapa su único Portal con habilidad', () => {
+  const r = destinosDificil(vistaLlena('Maestro', ['Ocultista'], { centrales: needC }));
+  assert.ok(r.length && !r.includes('p:0'), `destinos: ${r}`);
+});
+
+test('Difícil: la penalización no impide colocar un requisito que falta en su único Portal propio', () => {
+  assert.deepEqual(destinosDificil(vistaLlena('Aprendiz', ['Ocultista'])), ['p:0']);
+});
+
+test('valorEsperadoDeAccion resta PESO_TAPAR_HABILIDAD_PROPIA solo si la jugada tapa una habilidad propia', () => {
+  const contexto = { need: needC, cumplidos: [], valorGemaNivel: 4 };
+  const accion = { personaje: 'Maestro', esPropio: true, esCentral: false, completaInvocacionSiSeJuega: false };
+  const ev = extra => valorEsperadoDeAccion({ ...accion, ...extra }, { probabilidadPorNombre: {} }, contexto);
+  assert.equal(ev({}), 0);
+  assert.equal(ev({ tapaHabilidadPropia: true }), -4 * PESO_TAPAR_HABILIDAD_PROPIA);
 });
 
 console.log(`\n${pass} OK, ${fail} fallidos`);

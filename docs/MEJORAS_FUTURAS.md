@@ -198,13 +198,12 @@ solo vive en memoria JS de la partida en curso, nunca se persiste.
   opcional con la estimación de Gemas de rivales (`contarGemasPorNivel`,
   "para no facilitar en exceso a quien va ganando") que sugería el prompt
   original — la señal es débil frente a la complejidad añadida, ver el
-  comentario en `decidirJugadaFaseADificil` (`js/bot.js`). Tampoco modela
-  todavía "evitar tapar un Portal propio con una carta útil (p. ej. un
-  Maestro o un Ocultista visible)" al decidir dónde jugar en Fase A — el
-  valor esperado de la carta oculta es hoy el mismo en cualquier Portal
-  propio, así que puede (al azar, en un empate) cubrir una habilidad ya
-  visible que convenía dejar libre para Fase B. Verificado manualmente que
-  esto no rompe nada — solo es una oportunidad de refinamiento futura.
+  comentario en `decidirJugadaFaseADificil` (`js/bot.js`).
+- ~~Evitar tapar en Fase A un Portal propio que muestra una habilidad útil
+  para la Fase B~~ (resuelto 2026-12-27, versión 1.25.1): `'dificil'` lo
+  penaliza en `valorEsperadoDeAccion()` (`PESO_TAPAR_HABILIDAD_PROPIA`,
+  `js/bot-probabilidad.js`) y `'normal'` prefiere otro Portal entre los
+  igual de razonables (`preferirSinTaparHabilidad`, `js/bot.js`).
 
 ## Ponerse al día con el reglamento actual
 

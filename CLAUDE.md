@@ -224,9 +224,10 @@ in `nextTurn()`.
   known with certainty via `cartaOcultaPublica`) — not implemented: an
   optional tiebreak against rivals' estimated Gems the original task
   description allowed but didn't require (see the comment in
-  `decidirJugadaFaseADificil`, `js/bot.js`), and any awareness of "don't
-  cover your own visible ability card" when choosing a destination Portal
-  in Fase A.
+  `decidirJugadaFaseADificil`, `js/bot.js`). In Fase A, covering an own
+  Portal that shows an activatable character costs a small penalty
+  (`PESO_TAPAR_HABILIDAD_PROPIA`), enough to break ties; `'normal'` has an
+  equivalent preference (`preferirSinTaparHabilidad` in `bot.js`).
 - **`js/game.js`** — builds the character deck (`initGame`, via
   `composicionMazoTotal(window.invocationSet)` in `utils.js` — see the gap
   above), turn advancement and the "no cards left" end condition
@@ -374,6 +375,7 @@ protection, Fase B options) — no framework, native `node:assert`:
 
 ```bash
 node tests/run-tests.mjs
+node tests/partidas-automatas.mjs   # full bot-only games on a stubbed DOM; run after touching bot/turn logic
 ```
 
 Deliberately narrow scope (see `docs/DEUDA_TECNICA.md` ítem 6): does not

@@ -71,6 +71,14 @@ const FACTOR_DESTINO_CENTRAL = 0;
 // regla del juego.
 export const PESO_ADVERSARIAL = 0.5;
 
+// Penalización (misma unidad: fracción del valor medio de Gema del nivel
+// activo) por tapar en Fase A un Portal PROPIO que muestra un personaje con
+// habilidad, que se podría activar gratis en la Fase B. Es pequeña a
+// propósito: rompe los empates (y los casi empates) entre Portales, pero
+// nunca pesa más que colocar con certeza un requisito que falta
+// (`FACTOR_DESTINO_PROPIO`) ni que cerrar la invocación.
+export const PESO_TAPAR_HABILIDAD_PROPIA = 0.05;
+
 // Bonus (en unidades de "valor medio de Gema del nivel activo") que se suma
 // cuando una acción, con certeza, deja la invocación activa completa AHORA
 // MISMO (todos los Portales del tablero ocupados y visibles, y los 3
@@ -226,9 +234,13 @@ export function calcularNecesariosUnicosDeRivales(vista, need) {
  * no es cierta); (b) esta acción se juega EXACTAMENTE en el Portal donde
  * una rival tiene su único ejemplar visible, tapándolo — deterministamente,
  * porque cualquier carta que se juegue ahí lo oculta, sea cual sea.
+ *
+ * `accionCandidata.tapaHabilidadPropia` (solo lo pasa la Fase A) resta
+ * `PESO_TAPAR_HABILIDAD_PROPIA`: la jugada cubre un Portal propio cuya
+ * habilidad visible convenía conservar. El resultado puede ser negativo.
  */
 export function valorEsperadoDeAccion(accionCandidata, probabilidades, contexto) {
-  const { personaje, esPropio, esCentral, completaInvocacionSiSeJuega, destKey, cubreNecesarioUnicoRival } = accionCandidata;
+  const { personaje, esPropio, esCentral, completaInvocacionSiSeJuega, destKey, cubreNecesarioUnicoRival, tapaHabilidadPropia } = accionCandidata;
   const { need, cumplidos, valorGemaNivel, necesariosUnicosDeRivales } = contexto;
 
   const distribucion = personaje ? { [personaje]: 1 } : probabilidades.probabilidadPorNombre;
@@ -251,6 +263,7 @@ export function valorEsperadoDeAccion(accionCandidata, probabilidades, contexto)
     });
   }
   if (cubreNecesarioUnicoRival) ev += valorGemaNivel * PESO_ADVERSARIAL;
+  if (tapaHabilidadPropia) ev -= valorGemaNivel * PESO_TAPAR_HABILIDAD_PROPIA;
 
   return ev;
 }

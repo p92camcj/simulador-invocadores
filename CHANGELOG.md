@@ -4,6 +4,30 @@ Todas las versiones importantes del simulador de Invocadores.
 
 ---
 
+## [1.25.1.88] - 2026-12-27
+
+### Cambiado
+- **La autómata ya no tapa al azar su propia habilidad visible en Fase A.**
+  - `'dificil'`: `valorEsperadoDeAccion()` (`js/bot-probabilidad.js`) resta
+    `PESO_TAPAR_HABILIDAD_PROPIA` (0.05 × valor medio de Gema del nivel) si
+    la jugada cubre un Portal propio con un personaje de
+    `PERSONAJES_CON_HABILIDAD` visible. Decide empates; colocar un requisito
+    que falta o cerrar la invocación siguen pesando más.
+  - `'normal'` (`js/bot.js`): entre Portales igual de razonables, prefiere
+    los que no tapan una habilidad propia. Si su único Portal propio la
+    muestra, juega fuera, salvo que la carta sea un requisito que falta.
+
+### Corregido
+- **Partida bloqueada con el mazo agotado**: `'dificil'` podía elegir su
+  carta oculta sin tenerla (`vista.tieneCartaOcultaPropia`, mismo arreglo
+  que el commit 77c8835).
+
+### Añadido
+- 8 tests en `tests/run-tests.mjs` (79 en total) y
+  `tests/partidas-automatas.mjs`: partidas completas solo de autómatas sobre
+  un DOM simulado. 3600 partidas sin errores; la autómata tapa su habilidad
+  visible en el 27 % de los turnos en que la tiene (antes, 48 %).
+
 ## [1.25.0.86] - 2026-11-05
 
 ### Añadido
