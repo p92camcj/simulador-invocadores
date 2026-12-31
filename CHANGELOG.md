@@ -4,6 +4,54 @@ Todas las versiones importantes del simulador de Invocadores.
 
 ---
 
+## [1.44.0.237] - 2026-12-25
+
+### Nuevo: «Mesa de cartas» en óvalo (pantallas anchas) y en lista (móvil), con giro al cambiar de turno
+- La jugadora activa va siempre al frente, también si es una autómata. Desde
+  900 × 540 px (`mesa3d.css`, misma condición que `MEDIA_OVALO` en
+  `js/mesa3d.js`): óvalo con la activa abajo, los Portales centrales en
+  medio y las demás en `posicionOvalo()`. Por debajo: lista con la activa
+  primero, los centrales y las rivales en filas; en el móvil apaisado, la
+  misma lista de izquierda a derecha. Las vistas 3D no cambian.
+- Giro (`prepararGiro()`/`aplicarGiro()`): cada asiento va de donde estaba a
+  su sitio nuevo por el óvalo (`caminoGiro()`) o deslizándose en la lista.
+  Sobrevive a los repintados, espera al telón de pasar el dispositivo, sigue
+  el deslizador de velocidad y se omite con `prefers-reduced-motion`.
+- Visibilidad: `construirVistaMesa()` admite `quienMira` (`quienMiraMesa()`),
+  separado de quién está al frente. La única persona de la partida sigue
+  viendo su carta, y nunca la que no le toca, aunque la mesa gire. Si juega
+  una autómata y hay varias personas, las manos de las personas van
+  bocabajo (antes, la de abajo podía ver su propia carta oculta).
+- Online, cada dispositivo mantiene su asiento al frente.
+- El nombre y las Gemas de la activa pasan del pie a su asiento.
+- Corregido: el rótulo del narrador tapaba la mano y se comía los toques. Ya
+  los deja pasar y, con el óvalo, sale en la columna izquierda del pie.
+- La 1.43.0 está reservada para la variante 2 contra 2, en otra rama.
+
+## [1.43.0.226] - 2026-12-25
+
+### Nuevo: variante 2 contra 2 con marcador por equipos
+- `calcularResultadoFinal(players, invocacionesCompletadas, equipos = null)`
+  (`js/utils.js`): con `equipos` (equipo de cada asiento) junta las Gemas de
+  cada pareja y aplica la misma cadena de desempate; `stats`/`ganadores` son
+  entonces equipos con `miembros`. Una invocación en la que cobran las dos
+  cuenta una vez. Sin el parámetro no cambia nada. Nuevos `EQUIPOS`,
+  `admiteEquipos()` y `equiposDePartida()`.
+- Menú de inicio (`js/setup.js`): con 4 jugadoras, casilla «Variante 2 contra
+  2» y selector de pareja de la primera. Las parejas se sientan alternas
+  (asientos 1 y 3 contra 2 y 4), como pide el reglamento: elegir otra pareja
+  mueve a esa jugadora al asiento 3 (`sentarPareja()`). El orden de turnos no
+  cambia. No se ofrece en Experto, por la autómata central.
+- El equipo va en `player.equipo` (0/1), así que se conserva al retomar la
+  partida y viaja a las invitadas online. La mesa enseña 🔵/🟠 junto a cada
+  nombre (`js/vista-mesa.js`, `js/mesa3d.js`), y el marcador final, el total de
+  cada equipo y lo que aporta cada una.
+- Historial y ranking (`js/perfiles.js`, `js/panel-historial.js`): una fila por
+  jugadora con sus Gemas y su `equipo`; ganan las dos del equipo ganador.
+- Pendiente: las autómatas no tienen en cuenta a su pareja al decidir.
+- Tests nuevos en `tests/run-tests.mjs` (5) y `tests/perfiles.mjs` (1). Probada
+  en Edge una partida completa de cuatro personas en la vista Mesa.
+
 ## [1.42.4.226] - 2026-12-26
 
 ### Interno: más tests de las habilidades (deuda técnica, ítem 6)
@@ -38,54 +86,6 @@ Todas las versiones importantes del simulador de Invocadores.
 - Tests: nuevo `tests/avisos.mjs`, que falla si algún archivo de `js/` vuelve
   a usar un diálogo nativo. El latido de `sala.js` ya no deja colgados en
   Node `motor-adaptadores`, `bot-busqueda` y `aprendizaje`.
-
-## [1.43.0.226] - 2026-12-25
-
-### Nuevo: variante 2 contra 2 con marcador por equipos
-- `calcularResultadoFinal(players, invocacionesCompletadas, equipos = null)`
-  (`js/utils.js`): con `equipos` (equipo de cada asiento) junta las Gemas de
-  cada pareja y aplica la misma cadena de desempate; `stats`/`ganadores` son
-  entonces equipos con `miembros`. Una invocación en la que cobran las dos
-  cuenta una vez. Sin el parámetro no cambia nada. Nuevos `EQUIPOS`,
-  `admiteEquipos()` y `equiposDePartida()`.
-- Menú de inicio (`js/setup.js`): con 4 jugadoras, casilla «Variante 2 contra
-  2» y selector de pareja de la primera. Las parejas se sientan alternas
-  (asientos 1 y 3 contra 2 y 4), como pide el reglamento: elegir otra pareja
-  mueve a esa jugadora al asiento 3 (`sentarPareja()`). El orden de turnos no
-  cambia. No se ofrece en Experto, por la autómata central.
-- El equipo va en `player.equipo` (0/1), así que se conserva al retomar la
-  partida y viaja a las invitadas online. La mesa enseña 🔵/🟠 junto a cada
-  nombre (`js/vista-mesa.js`, `js/mesa3d.js`), y el marcador final, el total de
-  cada equipo y lo que aporta cada una.
-- Historial y ranking (`js/perfiles.js`, `js/panel-historial.js`): una fila por
-  jugadora con sus Gemas y su `equipo`; ganan las dos del equipo ganador.
-- Pendiente: las autómatas no tienen en cuenta a su pareja al decidir.
-- Tests nuevos en `tests/run-tests.mjs` (5) y `tests/perfiles.mjs` (1). Probada
-  en Edge una partida completa de cuatro personas en la vista Mesa.
-
-## [1.44.0.226] - 2026-12-25
-
-### Nuevo: «Mesa de cartas» en óvalo (pantallas anchas) y en lista (móvil), con giro al cambiar de turno
-- La jugadora activa va siempre al frente, también si es una autómata. Desde
-  900 × 540 px (`mesa3d.css`, misma condición que `MEDIA_OVALO` en
-  `js/mesa3d.js`): óvalo con la activa abajo, los Portales centrales en
-  medio y las demás en `posicionOvalo()`. Por debajo: lista con la activa
-  primero, los centrales y las rivales en filas; en el móvil apaisado, la
-  misma lista de izquierda a derecha. Las vistas 3D no cambian.
-- Giro (`prepararGiro()`/`aplicarGiro()`): cada asiento va de donde estaba a
-  su sitio nuevo por el óvalo (`caminoGiro()`) o deslizándose en la lista.
-  Sobrevive a los repintados, espera al telón de pasar el dispositivo, sigue
-  el deslizador de velocidad y se omite con `prefers-reduced-motion`.
-- Visibilidad: `construirVistaMesa()` admite `quienMira` (`quienMiraMesa()`),
-  separado de quién está al frente. La única persona de la partida sigue
-  viendo su carta, y nunca la que no le toca, aunque la mesa gire. Si juega
-  una autómata y hay varias personas, las manos de las personas van
-  bocabajo (antes, la de abajo podía ver su propia carta oculta).
-- Online, cada dispositivo mantiene su asiento al frente.
-- El nombre y las Gemas de la activa pasan del pie a su asiento.
-- Corregido: el rótulo del narrador tapaba la mano y se comía los toques. Ya
-  los deja pasar y, con el óvalo, sale en la columna izquierda del pie.
-- La 1.43.0 está reservada para la variante 2 contra 2, en otra rama.
 
 ## [1.42.2.230] - 2026-11-21
 
