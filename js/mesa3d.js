@@ -19,7 +19,7 @@
 // - nextTurn() (game.js) llama a anunciarTurnoMesa().
 // Los avisos flotantes que no bloquean están en js/avisos.js.
 
-import { cardImages, CARTA_OCULTA_IMG, escapeHtml, iconos, MODOS_JUEGO, modoDe, datosInvocacion } from './utils.js';
+import { cardImages, CARTA_OCULTA_IMG, escapeHtml, iconos, MODOS_JUEGO, modoDe, datosInvocacion, EQUIPOS, equiposDePartida } from './utils.js';
 import { mostrarAviso } from './avisos.js';
 import { rutaFigura, rutaCriatura, espectaculoActivo, fijarEspectaculo } from './espectaculo.js';
 import { deslizadorVelocidadHtml, conectarDeslizadores } from './velocidad.js';
@@ -267,7 +267,8 @@ function portalHtml(pv, { dest, obj, clave, etiqueta, tam, aria = etiqueta }) {
 }
 
 function nombreAsiento(a) {
-  return `${a.automata ? '🤖 ' : ''}${escapeHtml(a.nombre)}`;
+  const eq = EQUIPOS[a.equipo];
+  return `${eq ? `<span class="m-equipo" title="${eq.nombre}" aria-label="${eq.nombre}">${eq.icono}</span> ` : ''}${a.automata ? '🤖 ' : ''}${escapeHtml(a.nombre)}`;
 }
 
 function rivalHtml(a, turno, unico) {
@@ -1037,13 +1038,15 @@ export function mostrarFinMesa({ motivo, resultado }, alJugarOtra) {
   const ids = new Set(ganadores.map(g => g.idx));
   const ganaAutomata = ganadores.length === 1 && ganadores[0].esAutomataCentral;
   const sinObjetivo = resultado.objetivoCumplido === false;
+  // Variante 2 contra 2: cada fila del marcador es un equipo con sus dos jugadoras.
+  const porEquipos = !!stats[0]?.miembros;
   const titulo = sinObjetivo ? 'Nadie gana'
-    : ganaAutomata ? '¡Gana la autómata central!' : ganadores.length === 1 ? `¡Gana ${ganadores[0].nombre}!` : '¡Empate!';
+    : ganaAutomata ? '¡Gana la autómata central!' : ganadores.length === 1 ? `¡Gana ${porEquipos ? 'el ' : ''}${ganadores[0].nombre}!` : '¡Empate!';
   let sub = sinObjetivo
     ? 'No se ha completado ninguna invocación: no se ha cumplido el objetivo principal del juego. ¡A intentarlo otra vez!'
     : ganadores.length === 1
     ? (motivoDesempate ? `Desempate: ${motivoDesempate}` : '')
-    : `Comparten la victoria ${ganadores.map(g => g.nombre).join(', ')}${motivoDesempate ? ` (${motivoDesempate})` : ''}`;
+    : `Comparten la victoria ${porEquipos ? 'los dos equipos' : ganadores.map(g => g.nombre).join(', ')}${motivoDesempate ? ` (${motivoDesempate})` : ''}`;
   if (ganaAutomata) sub = `Todas las jugadoras pierden. ${sub}`.trim();
   if (intercambios.length) {
     sub += `${sub ? ' · ' : ''}${intercambios.join(' y ')} ${intercambios.length === 1 ? 'ha cambiado sus' : 'han cambiado sus'} Gemas por las de la autómata central.`;
@@ -1056,7 +1059,8 @@ export function mostrarFinMesa({ motivo, resultado }, alJugarOtra) {
   }
   const filas = stats.map((st, k) => `<li class="${ids.has(st.idx) ? 'gana' : ''}" style="--d:${0.6 + k * 0.15}s">`
     + `<span class="m-fin-pos">${ids.has(st.idx) ? '👑' : k + 1}</span>`
-    + `<span class="m-fin-nombre">${st.esAutomataCentral ? '🤖 ' : ''}${escapeHtml(st.nombre)}</span>`
+    + `<span class="m-fin-nombre">${st.esAutomataCentral ? '🤖 ' : ''}${porEquipos ? `${EQUIPOS[st.idx].icono} ` : ''}${escapeHtml(st.nombre)}`
+    + (st.miembros ? `<small class="m-fin-miembros">${st.miembros.map(j => `${escapeHtml(j.nombre)} ${j.total}`).join(' + ')}</small>` : '') + `</span>`
     + `<span class="m-fin-gemas">💎 ${st.total}</span></li>`).join('');
   const fin = document.createElement('div');
   fin.className = 'm-fin';
@@ -1219,7 +1223,7 @@ function portalesSinPersonajeHtml() {
 /** Modo, opciones y progreso de la partida, en una línea. */
 function resumenModo(partida, v) {
   const modo = MODOS_JUEGO[modoDe(partida)];
-  const extras = [partida.entusiasta ? 'con Entusiasta' : '', partida.automataCentral ? 'con autómata central' : '']
+  const extras = [equiposDePartida(partida.players) ? '2 contra 2' : '', partida.entusiasta ? 'con Entusiasta' : '', partida.automataCentral ? 'con autómata central' : '']
     .filter(Boolean).join(', ');
   return `Modo ${modo.nombre}${extras ? ` (${extras})` : ''} · invocación ${Math.min(v.nivelIdx + 1, v.niveles.length)} de ${v.niveles.length}.`;
 }

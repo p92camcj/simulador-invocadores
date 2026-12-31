@@ -1,6 +1,6 @@
 # Auditoría de reglas — reglamento vs. código real
 
-> **Última actualización:** 2026-12-24 (Europe/Madrid)
+> **Última actualización:** 2026-12-25 02:18 (Europe/Madrid)
 >
 > Informe de auditoría, no una tarea de código. Cruza
 > [`docs/reglamento/REGLAMENTO.md`](reglamento/REGLAMENTO.md) contra el
@@ -72,6 +72,10 @@ completaron 180 partidas simuladas entre autómatas (`tools/arena.mjs`; 2, 3 y
 investigado la causa. No se ha jugado una partida a mano en el navegador.
 
 ### 1.4 Variante 2 contra 2
+
+> **Implementada en 1.43.0 (2026-12-25)**: `player.equipo`, parejas alternas en
+> `js/setup.js` y parámetro `equipos` en `calcularResultadoFinal()`. Lo que
+> sigue es el análisis original.
 
 Más pequeña de lo que parece a primera vista tras leer el texto con
 detalle: "Las reglas básicas del juego no cambian. Los Portales siguen
@@ -400,9 +404,8 @@ muestra en la propia mesa con `mostrarFinMesa()` (`js/mesa3d.js`). Si no se ha
 completado ninguna invocación no gana nadie (Julio, 2026-11-13). En Modo
 Experto la clasificación es la de `resultadoFinalExperto()` (sección 1.3).
 
-La variante 2vs2 (sección 1.4) sigue pendiente: necesita sumar Gemas por
-EQUIPO, no por jugadora individual — `calcularResultadoFinal()` no
-contempla equipos, eso queda para cuando se aborde esa variante.
+La variante 2 contra 2 (sección 1.4) usa la misma función desde la 1.43.0,
+con el parámetro `equipos`, que suma por equipo antes de desempatar.
 
 ---
 
@@ -449,7 +452,7 @@ la sección 1.
 | Introductorio: variante completa de preparación de mazo | ✅ Implementado (1.34.0, 2026-11-07) | — |
 | Modo Avanzado (Madain opcional) | ✅ Implementado (1.34.0, 2026-11-07) | — |
 | Modo Experto (autómata central, invocación Asterisco y cambio de Gemas) | ✅ Implementado (1.34.0, 2026-11-07) | — |
-| Variante 2 contra 2 | ❌ Pendiente (falta sumar por equipo) | Media |
+| Variante 2 contra 2 | ✅ Implementado (1.43.0, 2026-12-25) | — |
 | Marcador final y desempate | ✅ Implementado (2026-07-21) | — |
 | Jugar carta: 3 métodos coexistentes (clic/drag&drop/panel) | ✅ Implementado | — |
 | Grid único interactivo con visibilidad real | ✅ Implementado | — |

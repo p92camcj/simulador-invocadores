@@ -19,6 +19,17 @@ detalle técnico completo, mira `CHANGELOG.md`.
   aprendido las autómatas, invitar a una sala o instalar la app en el
   iPhone) salen ahora con el mismo aspecto que los de la partida.
 
+## 1.43.0.226 - 2026-12-25
+
+- **Nueva variante 2 contra 2.** Con cuatro jugadoras puedes activar las
+  parejas en el menú de inicio y elegir quién va con quién. Las parejas se
+  sientan alternas y se juega con las reglas de siempre.
+- **Marcador por equipos.** Al final se suman las Gemas de cada pareja y gana
+  el equipo con más; los empates se resuelven igual que siempre. En la mesa,
+  un círculo azul o naranja junto al nombre recuerda el equipo de cada una.
+- No está disponible en el Modo Experto, y las autómatas aún no ayudan a su
+  pareja.
+
 ## 1.42.2.230 - 2026-11-21
 
 - **Partidas online: el Pícaro roba su Gema en todas las pantallas.** Al

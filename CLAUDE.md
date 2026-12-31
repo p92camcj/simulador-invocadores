@@ -42,13 +42,15 @@ the version that shipped this):
   on central Portals plus Pícaro/Maestro bonuses
   (`aplicarBonusPasivosInvocacion(..., automata)`); end-game swap and
   ranking in `resultadoFinalExperto()` (pure), asked in `finalizarPartida()`.
-  Tests: `tests/modos.mjs`. Still missing: the 2v2 team variant; the
+  Tests: `tests/modos.mjs`. **2v2 team variant (1.43.0):** 4 players, any
+  mode but Experto (`admiteEquipos()`); `player.equipo` (0/1, index into
+  `EQUIPOS`), teammates always in alternate seats (`sentarPareja()` in
+  `setup.js`), scoring through the `equipos` argument of
+  `calcularResultadoFinal()`. Still missing: bots ignore their teammate; the
   'dificil' heuristic ignores the Entusiasta and the central autómata
   ('experta' sees them through the real engine).
-- No tiebreak logic or final scoreboard at game end — this is the
-  highest-priority gap of the ones tracked in `docs/MEJORAS_FUTURAS.md`,
-  since it also blocks the 2v2 variant (team score needs a scoreboard to
-  sum into) and it's literally how the game decides a winner.
+- Final scoreboard and tiebreak: done (`calcularResultadoFinal()` in
+  `utils.js`, shown by `mostrarFinMesa()`).
 - **Fixed 2026-07-21**: `case 'Ocultista'` in `abilities.js` used to be able
   to reveal a Centinela that the auto-hide (`ocultarOtrasCentinelas`, Fase
   A) had turned face-down, without re-triggering that auto-hide —
