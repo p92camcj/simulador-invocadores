@@ -705,7 +705,7 @@ Interacción: tocar una carta de la mano la levanta y los Portales brillan; toca
 ---
 
 ## js/motor/habilidades.js
-**Propósito:** Fase 3 de la separación motor / interfaz (ver `docs/ARQUITECTURA_MOTOR.md`). Lo que hace cada habilidad activable en Fase B y los efectos pasivos de Centinela y Clarividente, sin DOM, sin `window` y sin avisos. Las elecciones se piden a una interfaz inyectada: `ui.pedir({ tipo: 'portal' | 'eleccion', pregunta, opciones: [{ val, lbl, disabled? }] }, responder, cancelar)`; los errores llegan por `ui.avisar({ tipo: 'accionInvalida', motivo })`. Las respuestas son callbacks, no promesas, para que una interfaz que contesta en el acto (autómata, tests) recorra todos los pasos de forma síncrona.
+**Propósito:** Fase 3 de la separación motor / interfaz (ver `docs/ARQUITECTURA_MOTOR.md`). Lo que hace cada habilidad activable en Fase B y los efectos pasivos de Centinela y Clarividente, sin DOM, sin `window` y sin avisos. Las elecciones se piden a una interfaz inyectada: `ui.pedir({ tipo: 'portal' | 'eleccion', pregunta, opciones: [{ val, lbl, disabled? }] }, responder, cancelar)`; los errores llegan por `ui.avisar({ tipo: 'accionInvalida', motivo })`. Las respuestas son callbacks, no promesas, para que una interfaz que contesta en el acto (autómata, tests) recorra todos los pasos de forma síncrona. Se prueba en `tests/motor-habilidades.mjs` con un guion de respuestas: una habilidad nueva o un cambio de regla lleva ahí su caso.
 
 ### Exportaciones
 

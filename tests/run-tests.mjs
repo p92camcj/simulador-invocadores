@@ -8,9 +8,9 @@
 //
 // Alcance deliberado (NO es cobertura completa del proyecto, ver el propio
 // ítem 6): no cubre actions.js/game.js/render.js (dependen del DOM real, ver
-// docs/DEUDA_TECNICA.md), ni todos los `case` de abilities.js (varios abren
-// un picker() de UI y no son fácilmente probables sin esa capa). Es un punto
-// de partida real, no la solución completa a la falta de tests automatizados.
+// docs/DEUDA_TECNICA.md). Las habilidades (Ocultista, Cronista, Cronomante,
+// Estratega, Aprendiz, Maestro, Metamorfo) se prueban paso a paso en
+// tests/motor-habilidades.mjs.
 
 import assert from 'node:assert/strict';
 import {

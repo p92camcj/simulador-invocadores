@@ -6,6 +6,12 @@ detalle técnico completo, mira `CHANGELOG.md`.
 
 ---
 
+## 1.42.4.226 - 2026-12-26
+
+- **Mejora interna, sin cambios al jugar.** Hay más comprobaciones
+  automáticas de las habilidades de los personajes, para detectar antes
+  cualquier fallo en las reglas.
+
 ## 1.42.2.230 - 2026-11-21
 
 - **Partidas online: el Pícaro roba su Gema en todas las pantallas.** Al

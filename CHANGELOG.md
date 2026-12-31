@@ -4,6 +4,19 @@ Todas las versiones importantes del simulador de Invocadores.
 
 ---
 
+## [1.42.4.226] - 2026-12-26
+
+### Interno: más tests de las habilidades (deuda técnica, ítem 6)
+- `tests/motor-habilidades.mjs` pasa de 16 a 28 casos: la ficha del
+  Metamorfo con Ocultista, Cronista, Cronomante y Estratega; Cronista y
+  Cronomante que hacen aparecer una Centinela; Portales protegidos;
+  cancelar a medias sin efectos; y Metamorfo sin fichas libres.
+- Sin cambios en `js/`: la lógica ya estaba separada de los `picker()` en
+  `js/motor/habilidades.js` desde 1.26.5. Se corrigen el ítem 6 de
+  `docs/DEUDA_TECNICA.md`, `CLAUDE.md` y la cabecera de
+  `tests/run-tests.mjs`, que aún decían que no se podía probar.
+- La 1.42.3 es la de los avisos propios, hecha en otra rama.
+
 ## [1.42.2.230] - 2026-11-21
 
 ### Corregido: la invitada no veía al Pícaro robar su Gema en la invocación

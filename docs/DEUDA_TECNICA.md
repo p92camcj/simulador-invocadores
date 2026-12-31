@@ -427,6 +427,20 @@ identidad vs. apariencia del Metamorfo) se resolvieron el 2026-07-21, ver
   no la resolución completa de este ítem — introducir un framework de
   verdad (Vitest u otro) o cobertura de la capa de UI sigue siendo una
   decisión de mayor calado sin tomar.
+- **Habilidades cubiertas (actualizado 2026-12-26)**: lo que el punto
+  anterior dejaba fuera ya no vive dentro de un `picker()`. Desde 1.26.5
+  la lógica de Ocultista, Cronista, Cronomante, Estratega, Aprendiz,
+  Maestro y Metamorfo está en `js/motor/habilidades.js`, sin DOM, y pide
+  cada elección a una interfaz inyectada; `js/abilities.js` es solo el
+  adaptador del navegador. `tests/motor-habilidades.mjs` la prueba con un
+  guion de respuestas, sin `jsdom` ni framework. En 1.42.4 pasa de 16 a 28
+  casos: la ficha del Metamorfo con Ocultista, Cronista, Cronomante y
+  Estratega; Cronista y Cronomante que hacen aparecer una Centinela;
+  Portales protegidos; cancelar a medias; y Metamorfo sin fichas libres.
+- **Qué sigue abierto**: la capa que depende del DOM (`actions.js`,
+  `game.js`, `render.js`, `mesa3d.js`...) solo se comprueba jugando en el
+  navegador, y no hay CI ni un comando único que lance todos los ficheros
+  de `tests/`.
 
 ---
 
