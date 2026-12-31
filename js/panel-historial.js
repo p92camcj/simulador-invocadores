@@ -6,7 +6,7 @@
 // js/perfiles.js; aquí solo se pintan.
 
 import { leerHistorial, borrarHistorial, calcularRanking, leerPerfil, guardarPerfil, normalizarNombre } from './perfiles.js';
-import { MODOS_JUEGO } from './utils.js';
+import { MODOS_JUEGO, EQUIPOS } from './utils.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ULTIMAS = 8;
@@ -22,12 +22,15 @@ function fechaCorta(iso) {
 
 function filaPartida(r, yo) {
   const ganan = r.jugadoras.filter(j => j.gana);
+  const equiposGanan = [...new Set(ganan.map(j => j.equipo))].filter(e => EQUIPOS[e]);
   const titulo = !r.objetivoCumplido ? 'Nadie gana'
+    : equiposGanan.length > 1 ? 'Empate entre los dos equipos'
+    : equiposGanan.length === 1 ? `Gana el ${EQUIPOS[equiposGanan[0]].nombre} (${ganan.map(j => j.nombre).join(' y ')})`
     : ganan.length === 1 ? `Gana ${ganan[0].tipo === 'central' ? 'la autómata central' : ganan[0].nombre}`
     : `Empate: ${ganan.map(j => j.nombre).join(', ')}`;
   const mia = yo && r.jugadoras.find(j => j.tipo === 'humano' && normalizarNombre(j.nombre) === yo);
   const marca = mia ? (mia.gana ? ' 🏆' : ` · ${mia.puesto}.º`) : '';
-  const quienes = r.jugadoras.map(j => `${j.tipo === 'auto' ? '🤖 ' : ''}${esc(j.nombre)} ${j.gemas}`).join(' · ');
+  const quienes = r.jugadoras.map(j => `${EQUIPOS[j.equipo] ? `${EQUIPOS[j.equipo].icono} ` : ''}${j.tipo === 'auto' ? '🤖 ' : ''}${esc(j.nombre)} ${j.gemas}`).join(' · ');
   const modo = MODOS_JUEGO[r.modo]?.nombre || '';
   return `<li><div class="ph-partida-cab"><strong>${esc(titulo)}${marca}</strong><span>${esc(fechaCorta(r.fecha))}</span></div>
     <div class="ph-partida-det">${r.online ? '🌐 ' : ''}${esc(modo)}${modo ? ' · ' : ''}${r.invocaciones} ${r.invocaciones === 1 ? 'invocación' : 'invocaciones'} · 💎 ${quienes}</div></li>`;

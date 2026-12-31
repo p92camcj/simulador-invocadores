@@ -42,13 +42,15 @@ the version that shipped this):
   on central Portals plus Pícaro/Maestro bonuses
   (`aplicarBonusPasivosInvocacion(..., automata)`); end-game swap and
   ranking in `resultadoFinalExperto()` (pure), asked in `finalizarPartida()`.
-  Tests: `tests/modos.mjs`. Still missing: the 2v2 team variant; the
+  Tests: `tests/modos.mjs`. **2v2 team variant (1.43.0):** 4 players, any
+  mode but Experto (`admiteEquipos()`); `player.equipo` (0/1, index into
+  `EQUIPOS`), teammates always in alternate seats (`sentarPareja()` in
+  `setup.js`), scoring through the `equipos` argument of
+  `calcularResultadoFinal()`. Still missing: bots ignore their teammate; the
   'dificil' heuristic ignores the Entusiasta and the central autómata
   ('experta' sees them through the real engine).
-- No tiebreak logic or final scoreboard at game end — this is the
-  highest-priority gap of the ones tracked in `docs/MEJORAS_FUTURAS.md`,
-  since it also blocks the 2v2 variant (team score needs a scoreboard to
-  sum into) and it's literally how the game decides a winner.
+- Final scoreboard and tiebreak: done (`calcularResultadoFinal()` in
+  `utils.js`, shown by `mostrarFinMesa()`).
 - **Fixed 2026-07-21**: `case 'Ocultista'` in `abilities.js` used to be able
   to reveal a Centinela that the auto-hide (`ocultarOtrasCentinelas`, Fase
   A) had turned face-down, without re-triggering that auto-hide —
@@ -348,7 +350,7 @@ in `nextTurn()`.
   rules HERE, not in `actions.js`.
 - **`js/actions.js`** — UI adapter for the turn (since 1.26.4 it holds no
   rules: it calls `js/motor/acciones.js` and turns the returned events into
-  `alert()`, `render()` and espectáculo scenes). Wires up the UI controls: card selection, playing a
+  `avisar()`, `render()` and espectáculo scenes). Wires up the UI controls: card selection, playing a
   card onto a Portal (Fase A only — the one exception is Centinela's
   passive auto-hide effect, see below, which fires right here as a direct
   side effect of `stack.push(...)`, not as an ability), the "Activar
@@ -366,7 +368,7 @@ in `nextTurn()`.
   `ui.avisar()`. Also holds the Centinela helpers, the Maestro helpers and
   `aplicarEleccionClarividente`. Change ability rules HERE; `abilities.js`
   is now only the web adapter (`uiNavegador` → `picker()`/`pickerPortal()`/
-  `alert()`), with `applyAbility()`'s signature kept for `actions.js` and
+  `avisar()`), with `applyAbility()`'s signature kept for `actions.js` and
   `bot.js`. Everything below about the `case`s still describes the rules,
   now in this file.
 - **`js/abilities.js`** — `applyAbility(name, ownerIdx, stack, players, neutrals, levelIdx, need)`,
@@ -425,7 +427,7 @@ in `nextTurn()`.
   `anunciarCartaJugada()` in `actions.js`, `envolverHabilidad()` wrapping
   the Fase-B `onComplete` in both `actions.js` and `bot.js` (snapshots the
   public table before/after and diffs it), `anunciarInvocacion()` replacing
-  the invocation `alert()`. While scenes are playing, `ejecutarFinDeTurno()` defers
+  the plain-text invocation notice. While scenes are playing, `ejecutarFinDeTurno()` defers
   the turn advance (`hayEspectaculoEnCurso()`/`cuandoTermineEspectaculo()`,
   guard `window.avanceTurnoPendiente`). Same hidden-info rule as
   `render.js`: a card's face is only shown if it is public on the table.
@@ -513,16 +515,28 @@ in `nextTurn()`.
   `render()` (calls `renderMesa3D()`), `picker()` (delegates to
   `pickerMesa()`, a bottom sheet), `nextTurn()` (`anunciarTurnoMesa()`:
   hand-off curtain with several humans) and
-  `resetJuego()` (`salirDeMesa()`); during a game it also turns `alert()`
-  into non-blocking toasts, the asterisk-Gem `confirm()` into a sheet
-  (`preguntarMesa()`) and shows the end-of-game scoreboard
+  `resetJuego()` (`salirDeMesa()`); it also provides the question and
+  info sheets (`preguntarMesa()`, `informarMesa()`, also used in the setup
+  screen) and shows the end-of-game scoreboard
   (`mostrarFinMesa()`, called from `finalizarPartida()`). Board changes
   fire visual effects (`lanzarEfectos()`), presentation only. What each seat shows comes from the pure
   `construirVistaMesa()` (`js/vista-mesa.js`, tests in
   `tests/vista-mesa.mjs`): a card the viewer can't see has `nombre: null`,
-  so hidden names never reach the DOM. Seat rule: the active human sits at
-  the bottom; during a bot's turn the last human stays there; a lone human
-  sees her own owner-visible card all the time.
+  so hidden names never reach the DOM. Seat rule (since 1.44.0): in
+  Mesa the active player, bot or human, is always at the front — bottom of an
+  oval on wide screens (`MEDIA_OVALO`, keep it equal to the media query in
+  `mesa3d.css`), first in a list on phones — and the table turns on every
+  turn change (`prepararGiro()`/`aplicarGiro()`, re-applied after each
+  repaint). In the 3D views the last human stays at the bottom during bot
+  turns (`elegirAsientoPropio()`); online, each device keeps its own seat in
+  front. Who LOOKS is separate from who is in front (`quienMira`,
+  `quienMiraMesa()`): a lone human sees her own owner-visible card all the
+  time, and with several humans every human hand is face down on a bot's turn.
+- **`js/avisos.js`** — (1.42.3) non-blocking toasts: `mostrarAviso()` (this
+  device) and `avisar()` (whoever is deciding, maybe an online guest).
+  **Never use native `alert()`/`confirm()`/`prompt()`**: `tests/avisos.mjs`
+  fails if any file in `js/` does. Questions that decide something are
+  sheets with a callback.
 - **`js/partida-guardada.js`** — (1.31.0) leave and resume a game. At the
   start of every turn `nextTurn()` saves `serializarPartida()` to
   `localStorage['invocadores.partidaGuardada']`; "Salir al menú de
@@ -559,7 +573,7 @@ in `nextTurn()`.
   them through the same functions inside `conDecisor(asiento, ...)`.
   `picker()`/`pickerPortal()` (`render.js`) and `preguntarJugadora()` route
   a question to the device of whoever must answer (`decisorRemoto()`), and
-  `alert()` inside `conDecisor` goes to that guest. Players on other
+  `avisar()` inside `conDecisor` goes to that guest. Players on other
   devices carry `idRed`; `asientoLocal()` pins each device's own seat and
   `construirVistaMesa(..., { pantallaPrivada })` shows her hand all the
   time (no hand-off curtain online). Since 1.38.10 guests keep their id in
@@ -658,10 +672,12 @@ node tests/run-tests.mjs
 ```
 
 Deliberately narrow scope (see `docs/DEUDA_TECNICA.md` ítem 6): does not
-cover `actions.js`/`game.js`/`render.js` (DOM-dependent) or the `case`s of
-`abilities.js` that open a real UI `picker()`. Run it after touching any of
-the functions it covers, but it does not replace manual browser testing.
-The engine modules under `js/motor/` have their own file:
+cover `actions.js`/`game.js`/`render.js` (DOM-dependent). Run it after
+touching any of the functions it covers, but it does not replace manual
+browser testing. The ability rules are covered by
+`tests/motor-habilidades.mjs` (scripted answers instead of a `picker()`):
+add a case there when you change one. The engine modules under `js/motor/`
+have their own file:
 
 ```bash
 node tests/motor-estado.mjs
@@ -676,6 +692,7 @@ node tests/modos.mjs
 node tests/red.mjs
 node tests/bot-cooperacion.mjs
 node tests/perfiles.mjs
+node tests/avisos.mjs
 ```
 
 ```bash

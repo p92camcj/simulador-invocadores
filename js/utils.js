@@ -540,24 +540,16 @@ export function puedePagarActivacionCentral(player, esMetamorfo = false) {
  * Cobra el coste de activar la habilidad de un personaje visible en un
  * Portal central: gratis si el jugador revela una Gema de asterisco (se la
  * queda, ver gastarGemaAsterisco), o 1 Gema unitaria — nunca se da cambio.
- * Si el jugador tiene ambas opciones se le pregunta, salvo que el llamante
- * pase `opciones.usarAsterisco` (true/false) para decidir sin diálogo (lo
- * usa el autómata). Si solo tiene una de las dos, se usa esa.
- * Devuelve false (y no cobra nada) si el jugador no puede pagar.
+ * Si tiene ambas opciones manda `opciones.usarAsterisco` (por defecto, la
+ * Gema unitaria); si solo tiene una, se usa esa. No pregunta ni avisa: a una
+ * persona se le pregunta ANTES, con callback (`preguntarUsoAsterisco()` en
+ * actions.js). Devuelve false (y no cobra nada) si el jugador no puede pagar.
  */
 export function pagarActivacionPortalCentral(player, opciones = {}) {
   const asterisco = tieneGemaAsterisco(player);
   const unitarias = contarGemasUnitarias(player);
-  if (!asterisco && unitarias === 0) {
-    alert(`${player.name} no tiene Gemas de valor 1 ni Gema de asterisco con las que pagar la activación (no se da cambio).`);
-    return false;
-  }
-  let usarAsterisco = asterisco && unitarias === 0;
-  if (asterisco && unitarias > 0) {
-    usarAsterisco = typeof opciones.usarAsterisco === 'boolean'
-      ? opciones.usarAsterisco
-      : confirm(`${player.name}: tienes una Gema de asterisco. ¿Revelarla para activar la habilidad gratis? (Cancelar para pagar 1 Gema de valor 1)`);
-  }
+  if (!asterisco && unitarias === 0) return false;
+  const usarAsterisco = asterisco && (unitarias === 0 || opciones.usarAsterisco === true);
   return usarAsterisco ? gastarGemaAsterisco(player) : gastarGemaUnitaria(player);
 }
 
@@ -645,6 +637,24 @@ export function aplicarEntusiastas(players, neutrals) {
   return efectos;
 }
 
+// ---------- Variante por equipos (2 contra 2) ----------
+
+/** Los dos equipos de la variante 2 contra 2; `player.equipo` es su índice. */
+export const EQUIPOS = [
+  { nombre: 'Equipo Azul', icono: '🔵' },
+  { nombre: 'Equipo Naranja', icono: '🟠' },
+];
+
+/** ¿Se puede jugar por equipos? Con 4 jugadoras y sin autómata central (Experto). */
+export function admiteEquipos(numJugadoras, modo) {
+  return numJugadoras === 4 && !MODOS_JUEGO[modo]?.automata;
+}
+
+/** Equipo de cada asiento ([0, 1, 0, 1]), o null si no se juega por equipos. */
+export function equiposDePartida(players) {
+  return players.length && players.every(p => EQUIPOS[p.equipo]) ? players.map(p => p.equipo) : null;
+}
+
 /**
  * Clasificación final de la partida (REGLAMENTO.md, "Final de la
  * partida"): mayor suma total de Gemas gana; en caso de empate, quien haya
@@ -671,26 +681,45 @@ export function aplicarEntusiastas(players, neutrals) {
  * finalmente desempató (o "empate total" si ninguno lo consiguió).
  * Sin ninguna invocación completada, `ganadores` viene vacío y
  * `objetivoCumplido` es `false` (nadie gana: no se cumplió el objetivo).
+ *
+ * `equipos` (opcional, variante 2 contra 2): equipo de cada asiento, ver
+ * `equiposDePartida()`. Se juntan las Gemas de cada equipo y se aplica la
+ * misma cadena de desempate: `stats` y `ganadores` son entonces equipos
+ * (`idx` = índice en EQUIPOS) con `miembros: [{ idx, nombre, total }]`. Una
+ * invocación en la que cobran las dos cuenta una sola vez para el equipo.
  */
-export function calcularResultadoFinal(players, invocacionesCompletadas = []) {
+export function calcularResultadoFinal(players, invocacionesCompletadas = [], equipos = null) {
   const nivelesDesdeElMasReciente = [...invocacionesCompletadas].reverse();
 
-  const stats = players.map((p, idx) => {
+  const participantes = equipos
+    ? [...new Set(equipos)].map(equipo => {
+      const miembros = players.map((p, idx) => ({ idx, p })).filter(({ idx }) => equipos[idx] === equipo);
+      return {
+        idx: equipo,
+        name: EQUIPOS[equipo].nombre,
+        gems: miembros.flatMap(({ p }) => p.gems),
+        miembros: miembros.map(({ idx, p }) => ({ idx, nombre: p.name, total: sumaGemas(p.gems) })),
+      };
+    })
+    : players.map((p, idx) => ({ idx, name: p.name, gems: p.gems }));
+
+  const stats = participantes.map(p => {
     const gemasPorNivelReal = {};
     p.gems.forEach(g => {
       if (!NIVELES_CON_GEMAS.includes(g.nivel)) return;
       gemasPorNivelReal[g.nivel] = Math.max(gemasPorNivelReal[g.nivel] || 0, g.valor || 0);
     });
     return {
-      idx,
+      idx: p.idx,
       nombre: p.name,
       total: sumaGemas(p.gems),
       numInvocaciones: Object.keys(gemasPorNivelReal).length,
       gemasPorNivelReal,
+      ...(p.miembros ? { miembros: p.miembros } : {}),
     };
   });
 
-  // Compara dos jugadoras aplicando la cadena de desempate completa.
+  // Compara dos jugadoras (o equipos) aplicando la cadena de desempate completa.
   // `cmp < 0` si `a` va por delante de `b`. Devuelve también el CRITERIO
   // que decidió la comparación (o "empate total" si ninguno lo hizo), para
   // poder anunciarlo en el resultado final.

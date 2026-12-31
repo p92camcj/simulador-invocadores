@@ -30,18 +30,21 @@ export function nuevoIdPartida(ahora = Date.now(), azar = Math.random) {
  * - `jugadoras`: [{ nombre, tipo: 'humano'|'auto' }] en el orden de asiento.
  * - `yo`: nombre de quien usa este dispositivo (su asiento online, o su
  *   perfil si juega en esta pantalla), o null.
+ * En el 2 contra 2 se guarda una fila por jugadora (sus Gemas, y el puesto y
+ * la victoria de su equipo) con `equipo`, para que el ranking siga por persona.
  * Devuelve null si no hay con qué identificar la partida.
  */
 export function crearRegistroPartida({ id, fecha, resultado, jugadoras = [], modo = null, invocaciones = 0, online = false, yo = null }) {
   if (!id || !resultado?.stats) return null;
   const ganan = new Set((resultado.ganadores || []).map(g => g.idx));
-  const lista = resultado.stats.map((st, puesto) => ({
-    nombre: String(st.nombre ?? ''),
-    tipo: st.esAutomataCentral ? 'central' : (jugadoras[st.idx]?.tipo === 'auto' ? 'auto' : 'humano'),
-    gemas: Number(st.total) || 0,
+  const lista = resultado.stats.flatMap((st, puesto) => (st.miembros || [st]).map(j => ({
+    nombre: String(j.nombre ?? ''),
+    tipo: st.esAutomataCentral ? 'central' : (jugadoras[j.idx]?.tipo === 'auto' ? 'auto' : 'humano'),
+    gemas: Number(j.total) || 0,
     puesto: puesto + 1,
     gana: ganan.has(st.idx),
-  }));
+    ...(st.miembros ? { equipo: st.idx } : {}),
+  })));
   return {
     id: String(id),
     fecha: fecha || new Date().toISOString(),

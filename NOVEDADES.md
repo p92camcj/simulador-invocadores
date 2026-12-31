@@ -6,6 +6,45 @@ detalle técnico completo, mira `CHANGELOG.md`.
 
 ---
 
+## 1.44.0.237 - 2026-12-25
+
+- **La «Mesa de cartas» ahora es una mesa de verdad.** En el ordenador o la
+  tableta, las jugadoras se sientan en óvalo alrededor de los Portales
+  centrales, y quien juega está siempre abajo, al frente.
+- **La mesa gira al cambiar de turno**, también cuando juegan las autómatas,
+  así que siempre tienes delante a quien está jugando. En la partida online,
+  tu sitio sigue siendo el tuyo.
+- **En el móvil, una lista clara**: primero quien juega, luego los Portales
+  centrales y después las demás, por orden de turno.
+- Si varias personas compartís pantalla, mientras juega una autómata
+  vuestras manos quedan bocabajo.
+- El cartel que cuenta lo que hace una autómata ya no estorba al elegir una
+  carta de tu mano.
+
+## 1.43.0.226 - 2026-12-25
+
+- **Nueva variante 2 contra 2.** Con cuatro jugadoras puedes activar las
+  parejas en el menú de inicio y elegir quién va con quién. Las parejas se
+  sientan alternas y se juega con las reglas de siempre.
+- **Marcador por equipos.** Al final se suman las Gemas de cada pareja y gana
+  el equipo con más; los empates se resuelven igual que siempre. En la mesa,
+  un círculo azul o naranja junto al nombre recuerda el equipo de cada una.
+- No está disponible en el Modo Experto, y las autómatas aún no ayudan a su
+  pareja.
+
+## 1.42.4.226 - 2026-12-26
+
+- **Mejora interna, sin cambios al jugar.** Hay más comprobaciones
+  automáticas de las habilidades de los personajes, para detectar antes
+  cualquier fallo en las reglas.
+
+## 1.42.3.226 - 2026-12-25
+
+- **Adiós a las ventanas del navegador.** Los avisos y las preguntas del
+  menú de inicio (descartar una partida guardada, borrar lo que han
+  aprendido las autómatas, invitar a una sala o instalar la app en el
+  iPhone) salen ahora con el mismo aspecto que los de la partida.
+
 ## 1.42.2.230 - 2026-11-21
 
 - **Partidas online: el Pícaro roba su Gema en todas las pantallas.** Al

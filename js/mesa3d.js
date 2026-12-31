@@ -3,8 +3,11 @@
 // Vista "Mesa 3D": la interfaz del simulador (la vista clásica en columnas
 // se retiró en 1.32.3). Pensada para jugar con el dedo en un móvil, también
 // se usa en ordenador. Mesa en perspectiva con cartas 3D (CSS 3D, sin
-// librerías), tu mano abajo en abanico, los rivales arriba y los Portales
-// centrales en medio.
+// librerías). La jugadora activa va siempre al frente y la mesa gira al
+// cambiar de turno: en pantallas anchas, en óvalo con los Portales centrales
+// en medio y la activa abajo; en el móvil, en lista con la activa primero.
+// La mano de la activa va en el pie. Online, cada una está siempre al frente
+// en su dispositivo.
 //
 // No contiene reglas. Lee lo que se enseña de `construirVistaMesa()`
 // (js/vista-mesa.js, puro) y actúa con las acciones de la interfaz de
@@ -17,16 +20,16 @@
 // - picker() (render.js) delega en pickerMesa(): hoja inferior con botones
 //   grandes.
 // - nextTurn() (game.js) llama a anunciarTurnoMesa().
-// Además, durante la partida alert() se muestra como aviso flotante que no
-// bloquea.
+// Los avisos flotantes que no bloquean están en js/avisos.js.
 
-import { cardImages, CARTA_OCULTA_IMG, escapeHtml, iconos, MODOS_JUEGO, modoDe, datosInvocacion } from './utils.js';
+import { cardImages, CARTA_OCULTA_IMG, escapeHtml, iconos, MODOS_JUEGO, modoDe, datosInvocacion, EQUIPOS, equiposDePartida } from './utils.js';
+import { mostrarAviso } from './avisos.js';
 import { rutaFigura, rutaCriatura, espectaculoActivo, fijarEspectaculo } from './espectaculo.js';
-import { deslizadorVelocidadHtml, conectarDeslizadores } from './velocidad.js';
+import { deslizadorVelocidadHtml, conectarDeslizadores, velocidadAnimaciones } from './velocidad.js';
 import { escenarioActivo, fijarEscenario, fijarVista, vistaActual, nombreVista, VISTAS, sonido3dActivo, fijarSonido3D, tablero, cargarTablero, reiniciarEscenario } from './escenas3d.js';
 import { estado } from './motor/estado.js';
 import { opcionesFaseB } from './motor/acciones.js';
-import { atributosDestacado, abrirHistorial } from './narrador.js';
+import { atributosDestacado, abrirHistorial, pausaAntesDeJugar } from './narrador.js';
 import {
   seleccionarCartaMano, jugarEnPortal, elegirPortalObjetivo, activarHabilidad,
   cancelarSeleccion, ejecutarFinDeTurno,
@@ -36,7 +39,7 @@ import { nuevoIdPartida, registrarPartidaTerminada, leerPerfil, normalizarNombre
 import { asientoLocal, partidaEnLinea, difundirFin, esInvitada, difundirAmbiente } from './red/sala.js';
 import { botonesVozHtml, alternarMicro, alternarAltavoz, escucharVoz } from './red/voz.js';
 import {
-  construirVistaMesa, elegirAsientoPropio, claveJugar, claveObjetivo, firmaPortal,
+  construirVistaMesa, elegirAsientoPropio, quienMiraMesa, posicionOvalo, caminoGiro, claveJugar, claveObjetivo, firmaPortal,
   cambioPortal, pistaTurno, contarHumanas,
 } from './vista-mesa.js';
 
@@ -64,6 +67,8 @@ export function salirDeMesa() {
   invocacionesVistas = null;
   efectosPendientes = [];
   ultimaHumana = null;
+  asientoPintado = null;
+  giro = null;
 }
 
 // ---------- Estado propio de la vista (no es partida) ----------
@@ -81,19 +86,14 @@ let efectosPendientes = [];    // efectos detectados al pintar, se lanzan despu�
 const gemasPrevias = new Map(); // jugadora → nº de Gemas en el pintado anterior
 const requeridosPrevios = new Map();
 let invocacionesVistas = null;
+let asientoPintado = null;     // quién estaba al frente en el pintado anterior
+let giro = null;               // giro de la mesa en curso: { desde, t0, dur }
 
 // ---------- Inicialización ----------
 
 export function initMesa3D() {
   // Preferencia de la antigua vista clásica (retirada en 1.32.3).
   try { localStorage.removeItem('invocadores.vista'); } catch { /* nada */ }
-
-  // alert() → aviso flotante mientras se juega en la mesa.
-  const alertOriginal = window.alert.bind(window);
-  window.alert = msg => {
-    if (document.body.classList.contains('mesa-en-partida')) mostrarAviso(String(msg));
-    else alertOriginal(msg);
-  };
 
   prepararPantallaInicio();
   // Chat de voz online: los botones 🎤 / 🔊 cambian de aspecto.
@@ -274,10 +274,11 @@ function portalHtml(pv, { dest, obj, clave, etiqueta, tam, aria = etiqueta }) {
 }
 
 function nombreAsiento(a) {
-  return `${a.automata ? '🤖 ' : ''}${escapeHtml(a.nombre)}`;
+  const eq = EQUIPOS[a.equipo];
+  return `${eq ? `<span class="m-equipo" title="${eq.nombre}" aria-label="${eq.nombre}">${eq.icono}</span> ` : ''}${a.automata ? '🤖 ' : ''}${escapeHtml(a.nombre)}`;
 }
 
-function rivalHtml(a, turno, unico) {
+function rivalHtml(a, turno, { unico, k, n }) {
   const color = COLORES_JUGADORA[a.idx % COLORES_JUGADORA.length];
   const portales = a.portales.map((pv, j) => portalHtml(pv, {
     dest: claveJugar(turno, a.idx, j),
@@ -294,11 +295,12 @@ function rivalHtml(a, turno, unico) {
     firmas.set(clave, firma);
     return `<span class="m-mano-mini-carta" data-ver-mano="${a.idx}:${k}">${carta3d(cv, { anim: claseAnim(clave, cambio) })}</span>`;
   }).join('');
-  return `<section class="m-rival ${a.activa ? 'activa' : ''} ${unico ? 'unico' : ''}" style="--color:${color}">`
-    + `<header class="m-rival-cab"><span class="m-nombre">${nombreAsiento(a)}${a.activa ? ' <span class="m-turno-punto"></span>' : ''}</span>${gemasHtml(a.gemas, a.idx)}</header>`
+  const sitio = posicionOvalo(k, n);
+  return `<section class="m-rival ${a.activa ? 'activa' : ''} ${unico ? 'unico' : ''}" data-asiento="${a.idx}" style="--color:${color};--ox:${sitio.x};--oy:${sitio.y}">`
+    + `<header class="m-rival-cab"><span class="m-nombre">${nombreAsiento(a)}${a.comoDuena ? ' (tú)' : ''}${a.activa ? ' <span class="m-turno-punto"></span>' : ''}</span>${gemasHtml(a.gemas, a.idx)}</header>`
     + `<div class="m-rival-cuerpo"><div class="m-portales">${portales}</div>`
     + `<div class="m-mano-mini" data-mano-de="${a.idx}" aria-label="Mano de ${escapeHtml(a.nombre)}">${mano}</div></div>`
-    + (a.clarividente ? `<span class="m-sello" title="Clarividente visible: su mano queda oculta">👁️</span>` : '')
+    + (a.clarividente ? `<span class="m-sello" title="${a.comoDuena ? 'Clarividente visible: ves tus dos cartas' : 'Clarividente visible: su mano queda oculta'}">👁️</span>` : '')
     + `</section>`;
 }
 
@@ -356,7 +358,7 @@ function manoPropiaHtml(a, puedeJugar) {
     const seleccionada = puedeJugar && sel === k;
     return `<button type="button" class="m-carta-mano ${seleccionada ? 'seleccionada' : ''} ${puedeJugar ? 'jugable' : ''}"`
       + ` style="--giro:${giro}deg" data-mano="${k}"`
-      + ` aria-label="${cv?.visible ? escapeHtml(cv.nombre) : 'Carta oculta para ti'}${seleccionada ? ' (seleccionada)' : ''}">`
+      + ` aria-label="${cv?.visible ? escapeHtml(cv.nombre) : a.comoDuena ? 'Carta oculta para ti' : 'Carta oculta'}${seleccionada ? ' (seleccionada)' : ''}">`
       + carta3d(cv, { anim: claseAnim(clave, cambio) })
       + `</button>`;
   }).join('');
@@ -378,8 +380,12 @@ export function renderMesa3D() {
   if (partida.players[turno] && partida.players[turno].tipo !== 'auto') ultimaHumana = turno;
   // Partida online: cada dispositivo ve siempre desde su asiento.
   const local = asientoLocal();
-  const asiento = local ?? elegirAsientoPropio(partida.players, turno, ultimaHumana);
-  const v = construirVistaMesa(partida, { asientoPropio: asiento, pantallaPrivada: local !== null });
+  // Mesa de cartas: al frente, siempre la activa. En las vistas 3D una
+  // persona no se mueve de su sitio mientras juegan las autómatas.
+  const enCartas = !escenarioActivo();
+  const asiento = local ?? (enCartas ? turno : elegirAsientoPropio(partida.players, turno, ultimaHumana));
+  const quienMira = local ?? (enCartas ? quienMiraMesa(partida.players, turno) : asiento);
+  const v = construirVistaMesa(partida, { asientoPropio: asiento, pantallaPrivada: local !== null, quienMira });
 
   const miTurno = v.propio.activa && !v.propio.automata && !v.terminada;
   const puedeJugar = miTurno && !v.jugada;
@@ -396,7 +402,7 @@ export function renderMesa3D() {
     activables.set(tipo === 'own' ? `${turno}:${k}` : `n:${k}`, o);
   });
 
-  const rivales = v.rivales.map(a => rivalHtml(a, turno, v.rivales.length === 1)).join('');
+  const rivales = v.rivales.map((a, i) => rivalHtml(a, turno, { unico: v.rivales.length === 1, k: i + 1, n: v.rivales.length + 1 })).join('');
 
   const centrales = v.centrales.map((pv, k) => portalHtml(pv, {
     dest: `n:${k}`, obj: claveObjetivo(null, k), clave: `n:${k}`,
@@ -407,7 +413,8 @@ export function renderMesa3D() {
     dest: claveJugar(turno, v.propio.idx, j),
     obj: claveObjetivo(v.propio.idx, j),
     clave: `${v.propio.idx}:${j}`,
-    etiqueta: v.propio.portales.length > 1 ? `Tu Portal ${j + 1}` : 'Tu Portal',
+    etiqueta: `${v.propio.automata ? 'Portal' : 'Tu Portal'}${v.propio.portales.length > 1 ? ` ${j + 1}` : ''}`,
+    aria: `${v.propio.automata ? 'Portal' : 'Tu Portal'}${v.propio.portales.length > 1 ? ` ${j + 1}` : ''}${v.propio.automata ? ` de ${v.propio.nombre}` : ''}`,
     tam: 'l',
   })).join('');
 
@@ -448,26 +455,25 @@ export function renderMesa3D() {
     tablero()?.ocultar();
     ultimoHtml = '';
     firmas.clear();
+    asientoPintado = null;
   }
 
   const html = `
     <div class="m-fondo" aria-hidden="true"><span class="m-estrellas"></span><span class="m-niebla"></span></div>
     ${barra}
-    <main class="m-mesa">
-      <div class="m-rivales ${v.rivales.length === 1 ? 'uno' : ''}">${rivales}</div>
-      <div class="m-escena">
-        <div class="m-plano">
+    <main class="m-mesa m-escena ${v.rivales.length % 2 ? 'con-enfrente' : ''} ${v.rivales.length === 4 && centrales ? 'llena' : ''}">
+          <section class="m-propios ${v.propio.activa ? 'activa' : ''}" data-asiento="${v.propio.idx}" style="--color:${colorPropio}">
+            <header class="m-propio-cab">
+              <span class="m-nombre">${nombreAsiento(v.propio)}${v.propio.activa ? ' <span class="m-turno-punto"></span>' : ''}</span>
+              ${v.propio.clarividente ? `<span class="m-sello-txt">👁️ ${v.propio.comoDuena ? 'Clarividente: ves tus dos cartas' : 'Clarividente'}</span>` : ''}
+              ${gemasHtml(v.propio.gemas, v.propio.idx)}
+            </header>
+            <div class="m-portales">${propios}</div>
+          </section>
           ${centrales || v.automataCentral ? `<div class="m-centro"><span class="m-centro-titulo">${v.automataCentral ? 'Portales de la autómata central' : 'Portales centrales'}</span>${automataCentralHtml(v.automataCentral)}<div class="m-portales">${centrales}</div></div>` : ''}
-          <div class="m-propios" style="--color:${colorPropio}"><div class="m-portales">${propios}</div></div>
-        </div>
-      </div>
+          ${rivales}
     </main>
-    <footer class="m-pie ${v.propio.activa ? 'activa' : ''}" style="--color:${colorPropio}">
-      <div class="m-propio-cab">
-        <span class="m-nombre">${nombreAsiento(v.propio)}${v.propio.activa ? ' <span class="m-turno-punto"></span>' : ''}</span>
-        ${v.propio.clarividente ? '<span class="m-sello-txt">👁️ Clarividente: ves tus dos cartas</span>' : ''}
-        ${gemasHtml(v.propio.gemas, v.propio.idx)}
-      </div>
+    <footer class="m-pie m-pie--cartas ${v.propio.activa ? 'activa' : ''}" style="--color:${colorPropio}">
       <div class="m-mano ${puedeJugar ? 'puede-jugar' : ''}" data-mano-de="${v.propio.idx}">${manoPropiaHtml(v.propio, puedeJugar)}</div>
       <div class="m-acciones">${acciones}</div>
     </footer>`;
@@ -487,14 +493,93 @@ export function renderMesa3D() {
   });
 
   if (html !== ultimoHtml) {
+    const cambiaAsiento = asientoPintado !== null && asientoPintado !== asiento;
+    if (cambiaAsiento) prepararGiro();
+    const scroll = cambiaAsiento ? 0 : raiz.querySelector('.m-mesa')?.scrollTop ?? 0;
     raiz.innerHTML = html;
     ultimoHtml = html;
+    asientoPintado = asiento;
+    if (scroll) raiz.querySelector('.m-mesa').scrollTop = scroll;
+    aplicarGiro();
   }
   lanzarEfectos();
   if (vuelo && !vuelo.lanzado) lanzarVuelo();
   // Cuando acaba la animación más larga, se repinta sin sus clases.
   if (animHasta.size) programarLimpieza();
 }
+
+// ---------- Giro de la mesa al cambiar de turno ----------
+
+/** Misma condición que el óvalo en mesa3d.css. */
+const MEDIA_OVALO = '(min-width: 900px) and (min-height: 540px)';
+
+const sinMovimiento = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Antes de repintar: dónde está ahora cada asiento. */
+function prepararGiro() {
+  giro = null;
+  if (sinMovimiento() || !document.body.animate) return;
+  const desde = new Map();
+  document.querySelectorAll('#mesa3d [data-asiento]').forEach(el => desde.set(el.dataset.asiento, el.getBoundingClientRect()));
+  // Que la mesa haya terminado de girar cuando la autómata juegue su carta.
+  const dur = Math.min(800 / velocidadAnimaciones(), pausaAntesDeJugar(retardoAutomata()) * 0.8);
+  if (desde.size) giro = { desde, t0: null, dur };
+}
+
+/**
+ * Lleva cada asiento desde donde estaba hasta su sitio nuevo: por el óvalo en
+ * pantallas anchas, deslizándose con una vuelta corta en la lista. Se llama
+ * tras cada pintado, y si el giro estaba a medias sigue por donde iba. Con el
+ * telón de "pasa el dispositivo" puesto, espera a que se quite.
+ */
+function aplicarGiro() {
+  if (!giro || document.querySelector('.m-telon:not(.saliendo)')) return;
+  const mesa = document.querySelector('#mesa3d .m-mesa');
+  if (!mesa) return;
+  const ahora = performance.now();
+  giro.t0 ??= ahora;
+  const { desde, t0, dur } = giro;
+  if (ahora - t0 >= dur) { giro = null; return; }
+  const ovalo = window.matchMedia(MEDIA_OVALO).matches;
+  const caja = mesa.getBoundingClientRect();
+  const medio = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  const elipse = { centro: medio(caja), rx: caja.width / 2, ry: caja.height / 2 };
+  const animar = (el, cuadros) => {
+    const anim = el.animate(cuadros, { id: 'm-giro', duration: dur, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'backwards' });
+    anim.currentTime = ahora - t0;
+  };
+  mesa.querySelectorAll('[data-asiento]').forEach(el => {
+    const r0 = desde.get(el.dataset.asiento);
+    if (!r0) return;
+    const r1 = el.getBoundingClientRect();
+    if (ovalo) {
+      const escala = Math.max(0.6, Math.min(1.4, r0.height / r1.height));
+      const camino = caminoGiro(medio(r0), medio(r1), elipse);
+      animar(el, camino.map((p, i) => ({
+        translate: `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`,
+        scale: String(+(escala + (1 - escala) * i / (camino.length - 1)).toFixed(3)),
+      })));
+    } else {
+      const dx = r0.left - r1.left, dy = r0.top - r1.top;
+      animar(el, [
+        { translate: `${dx}px ${dy}px`, rotate: 'x 0deg' },
+        { translate: `${dx / 2}px ${dy / 2}px`, rotate: 'x 55deg' },
+        { translate: '0px 0px', rotate: 'x 0deg' },
+      ]);
+    }
+  });
+  const mano = document.querySelector('#mesa3d .m-pie--cartas .m-mano');
+  if (mano) animar(mano, [{ translate: '0 60%', opacity: 0 }, { translate: '0 60%', opacity: 0, offset: 0.45 }, { translate: '0 0', opacity: 1 }]);
+}
+
+/** Deja la mesa ya girada (hay que medir dónde está cada cosa). */
+function terminarGiro() {
+  giro = null;
+  document.querySelector('#mesa3d')?.getAnimations({ subtree: true }).filter(a => a.id === 'm-giro').forEach(a => a.cancel());
+}
+
+/** Lo que le falta al giro en curso, en milisegundos. */
+const restoGiro = () => (giro?.t0 != null ? Math.max(0, giro.t0 + giro.dur - performance.now()) : 0);
 
 // ---------- Modo Escenario (3D) ----------
 
@@ -668,6 +753,7 @@ function jugarEn(dest, clave, rectOrigen) {
 }
 
 function lanzarVuelo() {
+  terminarGiro();
   const v = vuelo;
   v.lanzado = true;
   const destino = document.querySelector(`.m-portal[data-clave="${v.clave}"] .m-pila`);
@@ -707,7 +793,10 @@ function lanzarEfectos() {
   const lista = efectosPendientes;
   efectosPendientes = [];
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  lista.forEach(lanzarEfecto);
+  // Con la mesa girando, los efectos esperan a que cada Portal esté en su sitio.
+  const espera = restoGiro();
+  if (lista.length && espera) setTimeout(() => lista.forEach(lanzarEfecto), espera);
+  else lista.forEach(lanzarEfecto);
 }
 
 const COLOR_EFECTO = {
@@ -877,7 +966,8 @@ function alClicar(e) {
     if (puedeJugarAhora()) {
       seleccionarCartaMano(idx);
     } else {
-      inspeccionarCarta(cartaMano, 'Carta de tu mano');
+      const actual = estado.partida.players[asientoPintado];
+      inspeccionarCarta(cartaMano, actual?.tipo === 'auto' ? `Carta en la mano de ${actual.name}` : 'Carta de tu mano');
     }
     return;
   }
@@ -886,7 +976,11 @@ function alClicar(e) {
   if (portal) { tocarPortal(portal); return; }
 
   const mini = e.target.closest('[data-ver-mano]');
-  if (mini) inspeccionarCarta(mini, 'Carta en la mano de una rival');
+  if (mini) {
+    const idx = parseInt(mini.dataset.verMano, 10);
+    const mia = asientoLocal() === null && quienMiraMesa(estado.partida.players, estado.partida.turn) === idx;
+    inspeccionarCarta(mini, mia ? 'Carta de tu mano' : 'Carta en la mano de una rival');
+  }
 }
 
 function tocarPortal(portal) {
@@ -1016,13 +1110,18 @@ export function pickerMesa(titulo, opciones, cb, onCancel) {
   }
 }
 
-/** Pregunta con botones grandes y sin "Cancelar" (sustituye a confirm()). */
+/** Pregunta con botones grandes y sin "Cancelar": la respuesta llega a `responder`. También vale en el menú de inicio. */
 export function preguntarMesa(titulo, opciones, responder) {
   abrirHoja({ tipo: 'picker', titulo, botones: opciones, alElegir: responder, cancelable: false });
 }
 
+/** Hoja de información con botón "Cerrar". `cuerpo` es HTML: escapar antes lo que no sea fijo. Devuelve la hoja. */
+export function informarMesa(titulo, cuerpo) {
+  return abrirHoja({ tipo: 'info', titulo, cuerpo });
+}
+
 /**
- * Marcador final de la mesa (sustituye al confirm() de finalizarPartida):
+ * Marcador final de la mesa (lo pide finalizarPartida):
  * podio con la ganadora, recuento de Gemas y desempate, confeti, y los
  * botones "Jugar otra vez" y "Ver la mesa".
  */
@@ -1039,13 +1138,15 @@ export function mostrarFinMesa({ motivo, resultado }, alJugarOtra) {
   const ids = new Set(ganadores.map(g => g.idx));
   const ganaAutomata = ganadores.length === 1 && ganadores[0].esAutomataCentral;
   const sinObjetivo = resultado.objetivoCumplido === false;
+  // Variante 2 contra 2: cada fila del marcador es un equipo con sus dos jugadoras.
+  const porEquipos = !!stats[0]?.miembros;
   const titulo = sinObjetivo ? 'Nadie gana'
-    : ganaAutomata ? '¡Gana la autómata central!' : ganadores.length === 1 ? `¡Gana ${ganadores[0].nombre}!` : '¡Empate!';
+    : ganaAutomata ? '¡Gana la autómata central!' : ganadores.length === 1 ? `¡Gana ${porEquipos ? 'el ' : ''}${ganadores[0].nombre}!` : '¡Empate!';
   let sub = sinObjetivo
     ? 'No se ha completado ninguna invocación: no se ha cumplido el objetivo principal del juego. ¡A intentarlo otra vez!'
     : ganadores.length === 1
     ? (motivoDesempate ? `Desempate: ${motivoDesempate}` : '')
-    : `Comparten la victoria ${ganadores.map(g => g.nombre).join(', ')}${motivoDesempate ? ` (${motivoDesempate})` : ''}`;
+    : `Comparten la victoria ${porEquipos ? 'los dos equipos' : ganadores.map(g => g.nombre).join(', ')}${motivoDesempate ? ` (${motivoDesempate})` : ''}`;
   if (ganaAutomata) sub = `Todas las jugadoras pierden. ${sub}`.trim();
   if (intercambios.length) {
     sub += `${sub ? ' · ' : ''}${intercambios.join(' y ')} ${intercambios.length === 1 ? 'ha cambiado sus' : 'han cambiado sus'} Gemas por las de la autómata central.`;
@@ -1058,7 +1159,8 @@ export function mostrarFinMesa({ motivo, resultado }, alJugarOtra) {
   }
   const filas = stats.map((st, k) => `<li class="${ids.has(st.idx) ? 'gana' : ''}" style="--d:${0.6 + k * 0.15}s">`
     + `<span class="m-fin-pos">${ids.has(st.idx) ? '👑' : k + 1}</span>`
-    + `<span class="m-fin-nombre">${st.esAutomataCentral ? '🤖 ' : ''}${escapeHtml(st.nombre)}</span>`
+    + `<span class="m-fin-nombre">${st.esAutomataCentral ? '🤖 ' : ''}${porEquipos ? `${EQUIPOS[st.idx].icono} ` : ''}${escapeHtml(st.nombre)}`
+    + (st.miembros ? `<small class="m-fin-miembros">${st.miembros.map(j => `${escapeHtml(j.nombre)} ${j.total}`).join(' + ')}</small>` : '') + `</span>`
     + `<span class="m-fin-gemas">💎 ${st.total}</span></li>`).join('');
   const fin = document.createElement('div');
   fin.className = 'm-fin';
@@ -1221,7 +1323,7 @@ function portalesSinPersonajeHtml() {
 /** Modo, opciones y progreso de la partida, en una línea. */
 function resumenModo(partida, v) {
   const modo = MODOS_JUEGO[modoDe(partida)];
-  const extras = [partida.entusiasta ? 'con Entusiasta' : '', partida.automataCentral ? 'con autómata central' : '']
+  const extras = [equiposDePartida(partida.players) ? '2 contra 2' : '', partida.entusiasta ? 'con Entusiasta' : '', partida.automataCentral ? 'con autómata central' : '']
     .filter(Boolean).join(', ');
   return `Modo ${modo.nombre}${extras ? ` (${extras})` : ''} · invocación ${Math.min(v.nivelIdx + 1, v.niveles.length)} de ${v.niveles.length}.`;
 }
@@ -1292,31 +1394,8 @@ function activarDesde(origen) {
 
 // ---------- Avisos y cambio de turno ----------
 
-/** Aviso flotante que no bloquea (sustituye a alert() en la mesa). */
-export function mostrarAviso(texto, { duracion } = {}) {
-  let pila = document.querySelector('.m-avisos');
-  if (!pila) {
-    pila = document.createElement('div');
-    pila.className = 'm-avisos';
-    pila.setAttribute('role', 'status');
-    pila.setAttribute('aria-live', 'polite');
-    document.body.appendChild(pila);
-  }
-  const el = document.createElement('div');
-  el.className = 'm-aviso';
-  el.textContent = texto;
-  pila.appendChild(el);
-  while (pila.children.length > 3) pila.firstElementChild.remove();
-  const quitar = () => {
-    el.classList.add('saliendo');
-    setTimeout(() => el.remove(), 300);
-  };
-  el.addEventListener('click', quitar);
-  setTimeout(quitar, duracion ?? Math.min(7000, 2500 + texto.length * 35));
-}
-
 /**
- * Cambio de turno en la mesa (sustituye al alert() de nextTurn). Con varias
+ * Cambio de turno en la mesa (lo pide nextTurn). Con varias
  * humanas compartiendo el móvil sale un telón para pasarlo sin enseñar la
  * mano; contra autómatas, solo un rótulo.
  */
@@ -1337,6 +1416,7 @@ export function anunciarTurnoMesa(jugadora, esAutomata) {
     telon.querySelector('button').addEventListener('click', () => {
       telon.classList.add('saliendo');
       setTimeout(() => telon.remove(), 350);
+      aplicarGiro();   // la mesa gira a la vista, no detrás del telón
     });
     document.body.appendChild(telon);
     return true;

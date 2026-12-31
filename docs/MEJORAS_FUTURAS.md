@@ -363,10 +363,9 @@ mecanismo que el bug (a) sin verificarlo primero.
 `finalizarPartida()` (`js/game.js`) ya muestra el recuento final de Gemas
 por jugadora y resuelve el ganador (o empate) con la cadena de desempate
 completa del reglamento — `calcularResultadoFinal()`, nueva en
-`js/utils.js`, función pura y testada (`tests/run-tests.mjs`). Sigue
-usando `alert()`/`confirm()` como el resto de la app (ver `DEUDA_TECNICA.md`
-ítem 10) en vez de una pantalla de resultados dedicada — eso queda como
-mejora de UX pendiente, ver "Sustituir `alert()`/`confirm()`..." más abajo.
+`js/utils.js`, función pura y testada (`tests/run-tests.mjs`). Se
+enseña en el marcador final de la Mesa (`mostrarFinMesa()`), sin diálogos
+nativos.
 Detalle completo en `docs/AUDITORIA_REGLAS.md`, sección 4.
 
 ### ~~Modos Introductorio, Avanzado y Experto~~ (resuelto 1.34.0, 2026-11-07)
@@ -378,19 +377,18 @@ de Gemas. Pendiente: que la heurística Difícil tenga en cuenta al
 Entusiasta y a la autómata central (la Experta ya los ve porque simula con
 el motor real).
 
-### Variante 2 contra 2
+### ~~Variante 2 contra 2~~ (resuelto 1.43.0, 2026-12-25)
 
-Falta la variante de equipos 2vs2 descrita en el reglamento. Más pequeña
-de lo que parece (tamaño S–M, ver `docs/AUDITORIA_REGLAS.md` sección 1.4):
-el reglamento no cambia el orden de turnos (lo resuelve la disposición
-física en la mesa), así que solo hace falta etiquetar jugadoras por
-equipo en la configuración y sumar Gemas por equipo en el marcador final.
-**Actualización 2026-07-21**: el marcador final individual ya existe
-(`calcularResultadoFinal()`, `js/utils.js`, ver el bloque anterior) — esta
-variante sigue bloqueada, pero ahora específicamente porque esa función
-suma y desempata por JUGADORA, no por equipo; haría falta una variante
-(o un parámetro de agrupación) que sume `sumaGemas()` por equipo antes de
-aplicar la misma cadena de desempate, no partir de cero.
+Se elige en el menú de inicio con 4 jugadoras; `calcularResultadoFinal()`
+suma y desempata por equipo. Pendiente:
+
+- Que las autómatas tengan en cuenta a su pareja: hoy todas sus heurísticas
+  tratan a las demás jugadoras como rivales (`js/bot.js`,
+  `js/bot-estrategia.js`, `js/bot-busqueda.js`).
+- En una sala online, elegir la pareja por nombre: las invitadas se sientan
+  por orden de llegada, así que la pareja de la mesa es la segunda en entrar.
+- Decidir con el autor si se juega por equipos en el Modo Experto (cómo compite
+  una autómata central sola contra la suma de una pareja).
 
 ---
 
@@ -425,16 +423,10 @@ Ideas recogidas visitando el propio simulador, no bugs. Cuando una mejora
 tiene también un componente de deuda técnica, se referencia el ítem
 correspondiente de `DEUDA_TECNICA.md` en vez de duplicar la descripción.
 
-### Sustituir `alert()`/`confirm()` por UI propia con historial de eventos
+### ~~Sustituir `alert()`/`confirm()` por UI propia con historial de eventos~~ (resuelto 1.42.3, 2026-12-25)
 
-El uso masivo de diálogos nativos bloqueantes para turnos, habilidades y
-fin de partida está documentado como deuda de código en el ítem 10 de
-`DEUDA_TECNICA.md`. Aquí se anota el lado de **alcance nuevo**: una vez que
-se decida sustituirlos, la oportunidad es construir una zona de UI propia
-con un registro visual de lo ocurrido en la partida (qué jugadora jugó qué
-carta, qué habilidad se activó, qué invocación se completó) — algo que hoy
-no existe en absoluto, porque los `alert()` desaparecen sin dejar rastro en
-pantalla una vez cerrados.
+Historial de jugadas desde 1.32.0 (`js/historial.js`) y avisos y preguntas
+propios en toda la app desde 1.42.3. Ver el ítem 10 de `DEUDA_TECNICA.md`.
 
 ### Abandonar/reiniciar la partida en curso sin tener que forzar el final
 
@@ -454,7 +446,11 @@ de versión por orden real), podría valer la pena que el aviso de
 actualización sea más notorio, ya que dejaría de ser un falso positivo
 frecuente.
 
-### Vista de mesa ovalada con jugadora activa siempre al frente
+### ~~Vista de mesa ovalada con jugadora activa siempre al frente~~ (resuelto 1.44.0, 2026-12-25)
+
+**Resuelto** en la vista «Mesa de cartas»: óvalo con giro en pantallas anchas
+y lista con la activa primero en el móvil (`js/mesa3d.js`, `mesa3d.css`). Las
+vistas 3D ya sentaban a las jugadoras en óvalo. Texto original:
 
 Idea del propietario: visualizar a las jugadoras dispuestas en un óvalo
 (como una mesa física), con la jugadora activa siempre en la posición

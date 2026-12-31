@@ -2,6 +2,7 @@
 import { prepararEjemploPersona, guardarEjemploPersona } from './aprendizaje-navegador.js';
 import { nextTurn, finalizarPartida } from './game.js';
 import { render, picker } from './render.js';
+import { avisar } from './avisos.js';
 import { applyAbility, eleccionesUltimaHabilidad } from './abilities.js';
 import { describirObjetivoHabilidad, construirEstadoVisibleParaBot } from './bot.js';
 import { tieneGemaAsterisco, contarGemasUnitarias } from './utils.js';
@@ -127,7 +128,7 @@ export function ejecutarFinDeTurno() {
   const eventos = terminarTurno(estado.partida);
   const invalida = eventos.find(e => e.tipo === 'accionInvalida');
   if (invalida) {
-    alert(invalida.motivo);
+    avisar(invalida.motivo);
     return;
   }
   const invocacion = eventos.find(e => e.tipo === 'invocacionCompletada');
@@ -135,11 +136,11 @@ export function ejecutarFinDeTurno() {
     // En modo espectáculo la escena sustituye al aviso de texto.
     registrarEnHistorial(estado.partida, { tipo: 'invocacion', texto: textoInvocacion(invocacion) });
     const escenificada = anunciarInvocacion(invocacion);
-    if (!escenificada) alert(textoInvocacion(invocacion));
+    if (!escenificada) avisar(textoInvocacion(invocacion));
   }
   const fin = eventos.find(e => e.tipo === 'partidaTerminada');
   if (fin) {
-    // Se deja terminar la escena antes del marcador final (confirm() bloqueante).
+    // Se deja terminar la escena antes del marcador final.
     cuandoTermineEspectaculo().then(() => finalizarPartida(fin.motivo));
     return;
   }
@@ -220,7 +221,7 @@ export function activarHabilidad(origenPreferido = null) {
   if (esInvitada()) { enviarActivar(origenPreferido); return; }
   const invalida = validarFaseB(estado.partida)[0];
   if (invalida) {
-    alert(invalida.motivo);
+    avisar(invalida.motivo);
     return;
   }
 
@@ -238,7 +239,7 @@ export function activarHabilidad(origenPreferido = null) {
 
   const { opciones, eventos } = opcionesFaseB(estado.partida);
   if (!opciones) {
-    alert(eventos[0].motivo);
+    avisar(eventos[0].motivo);
     return;
   }
 
@@ -261,7 +262,9 @@ export function activarHabilidad(origenPreferido = null) {
     // cuando la habilidad se aplica de verdad (js/espectaculo.js).
     const onComplete = envolverHabilidad(name, window.turn, stack, conHistorialHabilidad(name, window.turn, key, { detalle: detalleHumano, elegidos: eleccionesUltimaHabilidad }, () => {
       const cobrar = usarAsterisco => {
-        completarActivacion(estado.partida, { origen: key, personaje: name, usarAsterisco });
+        const sinPagar = completarActivacion(estado.partida, { origen: key, personaje: name, usarAsterisco })
+          .find(e => e.tipo === 'accionInvalida');
+        if (sinPagar) avisar(sinPagar.motivo);
         render(P().players, P().neutrals, window.levelIdx);
       };
       if (tipo === 'central') preguntarUsoAsterisco(P().players[window.turn], cobrar);
