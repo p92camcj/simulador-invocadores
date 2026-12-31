@@ -1,3 +1,5 @@
+// pwa-install.js — botón "Instalar esta app" (módulo: se carga tras index.js).
+import { informarMesa } from './mesa3d.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const container = document.getElementById('pwa-install-container');
@@ -56,7 +58,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (isIOS() && !isInStandaloneMode()) {
     const btn = createButton('¿Quieres instalar esta app?');
     btn.addEventListener('click', () => {
-      alert('Para instalar esta app en tu iPhone o iPad:\n1. Toca el botón "Compartir" (cuadro con flecha).\n2. Selecciona "Añadir a pantalla de inicio".');
+      informarMesa('Instalar la app en tu iPhone o iPad',
+        '<p class="m-hoja-txt">1. Toca el botón «Compartir» (cuadro con flecha).</p>'
+        + '<p class="m-hoja-txt">2. Selecciona «Añadir a pantalla de inicio».</p>');
     });
     container.appendChild(btn);
   }

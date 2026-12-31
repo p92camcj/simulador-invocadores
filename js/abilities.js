@@ -3,12 +3,13 @@
 // Adaptador web de las habilidades (fase 3 de la separación motor /
 // interfaz, ver docs/ARQUITECTURA_MOTOR.md). Las reglas de cada habilidad
 // están en js/motor/habilidades.js; aquí solo se contestan sus peticiones
-// con los picker() del navegador y sus avisos con alert().
+// con los picker() del navegador y sus avisos con avisar() (js/avisos.js).
 //
 // La firma de applyAbility() no cambia: la usan actions.js (Fase B humana)
 // y bot.js (que contesta los mismos picker() por JS, de forma síncrona).
 
 import { picker, pickerPortal, render } from './render.js';
+import { avisar } from './avisos.js';
 import { estado } from './motor/estado.js';
 import { aplicarHabilidad, bajarCartaMaestro as bajarCartaMaestroMotor } from './motor/habilidades.js';
 
@@ -36,7 +37,7 @@ export const uiNavegador = {
     });
   },
   avisar(evento) {
-    if (evento.tipo === 'accionInvalida') alert(evento.motivo);
+    if (evento.tipo === 'accionInvalida') avisar(evento.motivo);
   },
 };
 

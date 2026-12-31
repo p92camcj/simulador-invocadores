@@ -25,7 +25,8 @@ import { jugarCarta } from '../motor/acciones.js';
 import { ejecutarJugada, activarHabilidad, ejecutarFinDeTurno } from '../actions.js';
 import { render, picker, pickerPortal } from '../render.js';
 import { mostrarTablero, resetJuego } from '../game.js';
-import { preguntarMesa, mostrarAviso, mostrarFinMesa, anunciarTurnoMesa } from '../mesa3d.js';
+import { preguntarMesa, mostrarFinMesa, anunciarTurnoMesa } from '../mesa3d.js';
+import { avisar, mostrarAviso, conCanalAvisos } from '../avisos.js';
 import { fijarDifusorEscenas, reproducirEscenasRemotas, fotoMesaPublica } from '../espectaculo.js';
 
 const CLAVE_CODIGO = 'invocadores.salaAnfitriona';
@@ -382,7 +383,7 @@ setInterval(() => {
     if (Date.now() - (inv.ultimoContacto || 0) > SILENCIO_MAX_MS) inv.conexion.cerrar();
     else inv.conexion.enviar({ tipo: 'latido' });
   });
-}, LATIDO_MS);
+}, LATIDO_MS).unref?.();   // en Node (tests, arena) no debe mantener vivo el proceso
 
 /** Ejecuta en la mesa lo que pide la invitada del asiento de `id`. */
 function procesar(id, msg) {
@@ -395,7 +396,7 @@ function procesar(id, msg) {
       if (!suTurno) return;
       conDecisor(asiento, () => {
         estado.ui.selectedCardIdx = null;
-        if (!ejecutarJugada(Number(msg.cartaIdx), String(msg.destino))) alert('No puedes jugar esa carta ahí');
+        if (!ejecutarJugada(Number(msg.cartaIdx), String(msg.destino))) avisar('No puedes jugar esa carta ahí');
       });
       return;
     case 'activar':
@@ -422,16 +423,14 @@ function procesar(id, msg) {
 
 /**
  * Ejecuta `fn` como si la decisión fuera del asiento `asiento`: sus
- * preguntas (picker) y avisos (alert) van a su dispositivo.
+ * preguntas (picker) y avisos (avisar) van a su dispositivo.
  */
 export function conDecisor(asiento, fn) {
   const previo = decisorForzado;
-  const alertPrevio = window.alert;
   decisorForzado = asiento;
-  if (esRemoto(asiento)) window.alert = m => enviarA(asiento, { tipo: 'aviso', texto: String(m) });
-  try { return fn(); } finally {
+  const canal = esRemoto(asiento) ? texto => enviarA(asiento, { tipo: 'aviso', texto }) : null;
+  try { return conCanalAvisos(canal, fn); } finally {
     decisorForzado = previo;
-    window.alert = alertPrevio;
   }
 }
 

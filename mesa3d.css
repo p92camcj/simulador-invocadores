@@ -461,6 +461,8 @@ body.vista-mesa.mesa-en-partida #mesa3d { display: flex; }
 .m-hoja-capa.compacta .m-opcion--cancelar { width: 100%; margin-top: 8px; }
 .m-hoja-capa.compacta h3 { font-size: .95rem; margin: 2px 0 8px; }
 .m-hoja-txt { text-align: center; color: #c9bfe8; font-size: .92rem; margin: 6px 0; }
+.m-hoja-enlace { display: block; width: 100%; box-sizing: border-box; padding: 12px; border: 0; border-radius: 12px; font-size: 1rem;
+  background: #ffffff14; color: #f3eeff; box-shadow: inset 0 0 0 1px #ffffff33; }
 .m-hoja-criatura { display: block; max-width: 70%; max-height: 32dvh; margin: 0 auto 6px; object-fit: contain;
   filter: drop-shadow(0 0 18px #b48cff); animation: m-flota 4s ease-in-out infinite; }
 .m-zoom { display: flex; justify-content: center; padding: 6px 0; }

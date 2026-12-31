@@ -363,10 +363,9 @@ mecanismo que el bug (a) sin verificarlo primero.
 `finalizarPartida()` (`js/game.js`) ya muestra el recuento final de Gemas
 por jugadora y resuelve el ganador (o empate) con la cadena de desempate
 completa del reglamento — `calcularResultadoFinal()`, nueva en
-`js/utils.js`, función pura y testada (`tests/run-tests.mjs`). Sigue
-usando `alert()`/`confirm()` como el resto de la app (ver `DEUDA_TECNICA.md`
-ítem 10) en vez de una pantalla de resultados dedicada — eso queda como
-mejora de UX pendiente, ver "Sustituir `alert()`/`confirm()`..." más abajo.
+`js/utils.js`, función pura y testada (`tests/run-tests.mjs`). Se
+enseña en el marcador final de la Mesa (`mostrarFinMesa()`), sin diálogos
+nativos.
 Detalle completo en `docs/AUDITORIA_REGLAS.md`, sección 4.
 
 ### ~~Modos Introductorio, Avanzado y Experto~~ (resuelto 1.34.0, 2026-11-07)
@@ -425,16 +424,10 @@ Ideas recogidas visitando el propio simulador, no bugs. Cuando una mejora
 tiene también un componente de deuda técnica, se referencia el ítem
 correspondiente de `DEUDA_TECNICA.md` en vez de duplicar la descripción.
 
-### Sustituir `alert()`/`confirm()` por UI propia con historial de eventos
+### ~~Sustituir `alert()`/`confirm()` por UI propia con historial de eventos~~ (resuelto 1.42.3, 2026-12-25)
 
-El uso masivo de diálogos nativos bloqueantes para turnos, habilidades y
-fin de partida está documentado como deuda de código en el ítem 10 de
-`DEUDA_TECNICA.md`. Aquí se anota el lado de **alcance nuevo**: una vez que
-se decida sustituirlos, la oportunidad es construir una zona de UI propia
-con un registro visual de lo ocurrido en la partida (qué jugadora jugó qué
-carta, qué habilidad se activó, qué invocación se completó) — algo que hoy
-no existe en absoluto, porque los `alert()` desaparecen sin dejar rastro en
-pantalla una vez cerrados.
+Historial de jugadas desde 1.32.0 (`js/historial.js`) y avisos y preguntas
+propios en toda la app desde 1.42.3. Ver el ítem 10 de `DEUDA_TECNICA.md`.
 
 ### Abandonar/reiniciar la partida en curso sin tener que forzar el final
 

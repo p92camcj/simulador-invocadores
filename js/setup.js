@@ -6,6 +6,8 @@ import { leerPartidaGuardada, borrarPartidaGuardada, describirPartidaGuardada } 
 import { initPanelOnline } from './red/panel-online.js';
 import { pintarPanelHistorial } from './panel-historial.js';
 import { asignarAsientos } from './red/sala.js';
+import { avisar } from './avisos.js';
+import { preguntarMesa } from './mesa3d.js';
 
 /** Aviso "Tienes una partida a medias" del menú de inicio. */
 function pintarPanelRetomar() {
@@ -19,9 +21,14 @@ function pintarPanelRetomar() {
     if (!retomarPartida()) pintarPanelRetomar();
   };
   $('#btnDescartarPartida').onclick = () => {
-    if (!confirm('¿Descartar la partida guardada? No se podrá recuperar.')) return;
-    borrarPartidaGuardada();
-    pintarPanelRetomar();
+    preguntarMesa('¿Descartar la partida guardada? No se podrá recuperar.', [
+      { val: 'descartar', lbl: '🗑️ Descartar la partida' },
+      { val: 'no', lbl: 'Conservarla' },
+    ], val => {
+      if (val !== 'descartar') return;
+      borrarPartidaGuardada();
+      pintarPanelRetomar();
+    });
   };
 }
 
@@ -270,7 +277,7 @@ export function initSetup() {
     // mesa y las invitadas conectadas (js/red/sala.js).
     const errorSala = asignarAsientos(jugadoras);
     if (errorSala) {
-      alert(errorSala);
+      avisar(errorSala);
       return;
     }
     window.players = jugadoras;

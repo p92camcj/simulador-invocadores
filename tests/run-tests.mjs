@@ -45,11 +45,6 @@ import {
   PESOS,
 } from '../js/bot-estrategia.js';
 
-// pagarActivacionPortalCentral usa confirm()/alert() nativos del navegador;
-// en Node no existen como globales, así que se stubean antes de importar
-// cualquier función que pueda llamarlos.
-global.alert = () => {};
-global.confirm = () => false;
 // draw() (utils.js) lee window.deck — se stubea un `window` mínimo; cada
 // test de Maestro que necesite que reponerManoSiFalta() robe con éxito fija
 // window.deck a un array no vacío antes de llamar.

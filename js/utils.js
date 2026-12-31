@@ -540,24 +540,16 @@ export function puedePagarActivacionCentral(player, esMetamorfo = false) {
  * Cobra el coste de activar la habilidad de un personaje visible en un
  * Portal central: gratis si el jugador revela una Gema de asterisco (se la
  * queda, ver gastarGemaAsterisco), o 1 Gema unitaria — nunca se da cambio.
- * Si el jugador tiene ambas opciones se le pregunta, salvo que el llamante
- * pase `opciones.usarAsterisco` (true/false) para decidir sin diálogo (lo
- * usa el autómata). Si solo tiene una de las dos, se usa esa.
- * Devuelve false (y no cobra nada) si el jugador no puede pagar.
+ * Si tiene ambas opciones manda `opciones.usarAsterisco` (por defecto, la
+ * Gema unitaria); si solo tiene una, se usa esa. No pregunta ni avisa: a una
+ * persona se le pregunta ANTES, con callback (`preguntarUsoAsterisco()` en
+ * actions.js). Devuelve false (y no cobra nada) si el jugador no puede pagar.
  */
 export function pagarActivacionPortalCentral(player, opciones = {}) {
   const asterisco = tieneGemaAsterisco(player);
   const unitarias = contarGemasUnitarias(player);
-  if (!asterisco && unitarias === 0) {
-    alert(`${player.name} no tiene Gemas de valor 1 ni Gema de asterisco con las que pagar la activación (no se da cambio).`);
-    return false;
-  }
-  let usarAsterisco = asterisco && unitarias === 0;
-  if (asterisco && unitarias > 0) {
-    usarAsterisco = typeof opciones.usarAsterisco === 'boolean'
-      ? opciones.usarAsterisco
-      : confirm(`${player.name}: tienes una Gema de asterisco. ¿Revelarla para activar la habilidad gratis? (Cancelar para pagar 1 Gema de valor 1)`);
-  }
+  if (!asterisco && unitarias === 0) return false;
+  const usarAsterisco = asterisco && (unitarias === 0 || opciones.usarAsterisco === true);
   return usarAsterisco ? gastarGemaAsterisco(player) : gastarGemaUnitaria(player);
 }
 

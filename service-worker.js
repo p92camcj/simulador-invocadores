@@ -68,6 +68,7 @@ const urlsToCache = [
   './js/abilities.js',
   './js/actions.js',
   './js/render.js',
+  './js/avisos.js',
   './js/espectaculo.js',
   './js/mesa3d.js',
   './js/vista-mesa.js',
